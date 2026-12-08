@@ -17,8 +17,6 @@ import java.util.regex.Pattern;
 
 public class EhHomeParser {
     private static final String TAG = "EhHomeParser";
-    private static final Pattern PATTERN_IMAGE_LIMIT = Pattern.compile("<p>You are currently at <strong>(\\d+)</strong> towards a limit of <strong>(\\d+)</strong>.</p>.+?<p>Reset Cost: <strong>(\\d+)</strong> GP</p>", Pattern.DOTALL);
-    private static final Pattern PATTERN_IMAGE_LIMIT_NEW = Pattern.compile("<p>You are currently at <strong>(.+?)</strong> towards your account limit of <strong>(.+?)</strong>.</p>\n<p>You can reset your image quota by spending <strong>(.+?)</strong> GP.</p>", Pattern.DOTALL);
 
     private static final String HOME_BOX = "homebox";
 
@@ -81,21 +79,16 @@ public class EhHomeParser {
     }
 
     private static void parseImageLimits(Element imageLimits, HomeDetail homeDetail) {
-        String imageListsString = imageLimits.html();
-        Matcher matcher = PATTERN_IMAGE_LIMIT_NEW.matcher(imageListsString);
-        if (!matcher.find()) {
-            matcher = PATTERN_IMAGE_LIMIT.matcher(imageListsString);
-            if (!matcher.find()){
-                return;
-            }
+        String text = imageLimits.text();
+        Matcher quota = Pattern.compile("You are currently at ([0-9,]+) towards (?:your account limit|a limit) of ([0-9,]+)", Pattern.CASE_INSENSITIVE).matcher(text);
+        if (quota.find()) {
+            homeDetail.setUsed(NumberUtils.parseLongSafely(getGroupIntString(1, quota), -1L));
+            homeDetail.setTotal(NumberUtils.parseLongSafely(getGroupIntString(2, quota), -1L));
+        } else if (text.toLowerCase(java.util.Locale.ROOT).contains("ip-based limits")) {
+            homeDetail.setIpBased(true);
         }
-
-        long used = NumberUtils.parseLongSafely(getGroupIntString(1,matcher), -1L);
-        long total = NumberUtils.parseLongSafely(getGroupIntString(2,matcher), -1L);
-        long resetCost = NumberUtils.parseLongSafely(getGroupIntString(3,matcher), -1L);
-        homeDetail.setUsed(used);
-        homeDetail.setTotal(total);
-        homeDetail.setResetCost(resetCost);
+        Matcher cost = Pattern.compile("(?:Reset Cost:|reset your image quota by spending) *([0-9,]+) *GP", Pattern.CASE_INSENSITIVE).matcher(text);
+        if (cost.find()) homeDetail.setResetCost(NumberUtils.parseLongSafely(getGroupIntString(1, cost), -1L));
     }
 
     private static String getGroupIntString(int index,Matcher matcher){

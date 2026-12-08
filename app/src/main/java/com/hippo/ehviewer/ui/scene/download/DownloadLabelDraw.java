@@ -57,7 +57,7 @@ public class DownloadLabelDraw {
     private boolean changingSubscription;
     private String changingArtist;
     private final List<Group> groups = new ArrayList<>();
-    private static final String[] TYPES = {"custom", "artist", "character", "group"};
+    private static final String[] TYPES = {"custom", "artist", "character", "group", "uploader"};
 
     private static final class Group {
         final String key;
@@ -319,7 +319,11 @@ public class DownloadLabelDraw {
             Set<Long> unknown = new HashSet<>();
             for (DownloadInfo info : all) {
                 boolean known = false;
-                for (DownloadTags.Tag tag : DownloadTags.getTags(info.gid)) {
+                List<DownloadTags.Tag> groupTags = "uploader".equals(scene.getGrouping())
+                        ? (info.uploader == null || info.uploader.trim().isEmpty() ? Collections.emptyList()
+                        : Collections.singletonList(new DownloadTags.Tag("uploader", info.uploader)))
+                        : DownloadTags.getTags(info.gid);
+                for (DownloadTags.Tag tag : groupTags) {
                     if (!scene.getGrouping().equals(tag.namespace)) continue;
                     known = true;
                     tags.put(tag.identity(), tag);
@@ -434,21 +438,20 @@ public class DownloadLabelDraw {
         @Override public void onBindViewHolder(@NonNull GroupHolder holder, int position) {
             Group group = groups.get(position);
             holder.name.setText(group.title);
-            boolean liked = group.artist != null
-                    && "true".equals(DownloadTags.getConfig("liked_artist_" + group.artist.toLowerCase(java.util.Locale.ROOT), "false"));
+            boolean canLike = !group.key.startsWith("@") && !group.editable();
+            String likeKey = "liked_" + group.key.replaceFirst(":", "_").toLowerCase(java.util.Locale.ROOT);
+            boolean liked = canLike && "true".equals(DownloadTags.getConfig(likeKey, "false"));
             holder.subscription.setVisibility(group.artist != null ? View.VISIBLE : View.GONE);
             holder.subscription.setText(group.subscribed ? "⭐" : "🔘");
             holder.subscription.setContentDescription(context.getString(group.subscribed
                     ? R.string.download_unsubscribe_author : R.string.download_subscribe_author));
             holder.subscription.setOnClickListener(v -> toggleSubscription(group));
             holder.markers.setText(liked ? "❤️" : "🤍");
-            holder.markers.setVisibility(group.artist != null ? View.VISIBLE : View.GONE);
+            holder.markers.setVisibility(canLike ? View.VISIBLE : View.GONE);
             holder.markers.setOnClickListener(v -> {
-                if (group.artist == null) return;
-                boolean next = !"true".equals(DownloadTags.getConfig("liked_artist_"
-                        + group.artist.toLowerCase(java.util.Locale.ROOT), "false"));
-                DownloadTags.setConfig("liked_artist_" + group.artist.toLowerCase(java.util.Locale.ROOT),
-                        next ? "true" : null);
+                if (!canLike) return;
+                boolean next = !"true".equals(DownloadTags.getConfig(likeKey, "false"));
+                DownloadTags.setConfig(likeKey, next ? "true" : null);
                 updateDownloadLabels();
             });
             holder.count.setText(Long.toString(group.count));

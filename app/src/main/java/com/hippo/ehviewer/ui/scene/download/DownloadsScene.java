@@ -379,7 +379,11 @@ public class DownloadsScene extends ToolbarScene
             for (DownloadInfo info : source) {
                 boolean known = false;
                 boolean matches = false;
-                for (DownloadTags.Tag tag : DownloadTags.getTags(info.gid)) {
+                List<DownloadTags.Tag> groupTags = "uploader".equals(mGrouping)
+                        ? (info.uploader == null || info.uploader.trim().isEmpty() ? java.util.Collections.emptyList()
+                        : java.util.Collections.singletonList(new DownloadTags.Tag("uploader", info.uploader)))
+                        : DownloadTags.getTags(info.gid);
+                for (DownloadTags.Tag tag : groupTags) {
                     if (!mGrouping.equals(tag.namespace)) continue;
                     known = true;
                     if (mGroupSelection.equals(tag.identity())) matches = true;

@@ -7,8 +7,9 @@ import com.hippo.ehviewer.R;
 public class HomeDetail {
 
     private long used = 0L;
-    private long total = 0L;
-    private long resetCost = 0L;
+    private long total = -1L;
+    private long resetCost = -1L;
+    private boolean ipBased;
     private long fromGalleryVisits = 0L;
     private long fromTorrentCompletions = 0L;
     private long fromArchiveDownloads = 0L;
@@ -89,11 +90,14 @@ public class HomeDetail {
     }
 
     public String getImageLimits(Context context) {
-        if (total==0L){
+        if (ipBased) {
             return context.getString(R.string.ip_base_limits);
         }
+        if (total < 0) return context.getString(R.string.unknown);
         return used + "/" + total;
     }
+
+    public void setIpBased(boolean ipBased) { this.ipBased = ipBased; }
 
     private String withGp(long l) {
         return l + " Gp";

@@ -33,6 +33,7 @@ class LimitsCountView : FrameLayout {
     private var resetLimits: TextView? = null
 
     private var homeDetail: HomeDetail? = null
+    private var loading = false
 
     private var onViewNeedGone: OnViewNeedGone? = null
     private var onViewNeedVisible: OnViewNeedVisible? = null
@@ -78,10 +79,7 @@ class LimitsCountView : FrameLayout {
         val inflater = LayoutInflater.from(context)
         inflater.inflate(R.layout.limits_count_main, this)
         val login = Settings.isLogin() && Settings.getShowEhLimits()
-        if (!login) {
-            this.visibility = GONE
-            return
-        }
+        if (!login) this.visibility = GONE
 
         refreshIcon = findViewById(R.id.refresh_icon)
         refreshing = findViewById(R.id.refreshing)
@@ -116,13 +114,20 @@ class LimitsCountView : FrameLayout {
     }
 
     private fun resetLimit(view: View) {
-        if (homeDetail!!.resetCost() == 0L) {
+        if (loading) return
+        val detail = homeDetail ?: return
+        if (detail.resetCost() < 0L) {
+            onLoadData(view)
+            return
+        }
+        if (detail.resetCost() == 0L) {
             Toast.makeText(context, R.string.limit_unneed_reset, Toast.LENGTH_LONG).show()
             onLoadData(view)
             return
         }
         refreshIcon!!.visibility = GONE
         refreshing!!.visibility = VISIBLE
+        loading = true
         val callback: EhClient.Callback<HomeDetail> = LimitsCountDataListener(context, view)
 
         val request = EhRequest()
@@ -133,6 +138,7 @@ class LimitsCountView : FrameLayout {
 
     fun onLoadData(view: View, checkData: Boolean) {
         if (!Settings.isLogin()) {
+            this.visibility = GONE
             return
         }
         if (!Settings.getShowEhLimits()) {
@@ -151,6 +157,8 @@ class LimitsCountView : FrameLayout {
     }
 
     private fun onLoadData(view: View) {
+        if (loading || !Settings.isLogin() || !Settings.getShowEhLimits()) return
+        loading = true
         refreshIcon!!.visibility = GONE
         refreshing!!.visibility = VISIBLE
         val callback: EhClient.Callback<HomeDetail>
@@ -209,7 +217,8 @@ class LimitsCountView : FrameLayout {
         fromHentai!!.text =
             resources.getString(R.string.from_hentai_home, homeDetail!!.fromHentaiAtHome)
         //        currentPower.setText(getResources().getString(R.string.current_moderation_power, homeDetail.getCurrentModerationPower()));
-        resetLimits!!.text = resources.getString(R.string.reset_cost, homeDetail!!.resetCost)
+        resetLimits!!.text = if (homeDetail!!.resetCost() < 0) resources.getString(R.string.unknown)
+            else resources.getString(R.string.reset_cost, homeDetail!!.resetCost)
     }
 
     fun hide() {
@@ -286,6 +295,7 @@ class LimitsCountView : FrameLayout {
         }
 
         override fun onSuccess(result: HomeDetail) {
+            loading = false
             homeDetail = result
             limitsCount!!.text = homeDetail!!.getImageLimits(context)
             refreshIcon!!.visibility = VISIBLE
@@ -297,9 +307,16 @@ class LimitsCountView : FrameLayout {
         }
 
         override fun onFailure(e: Exception) {
+            loading = false
+            refreshIcon!!.visibility = VISIBLE
+            refreshing!!.visibility = GONE
+            Toast.makeText(context, e.localizedMessage ?: context.getString(R.string.unknown), Toast.LENGTH_SHORT).show()
         }
 
         override fun onCancel() {
+            loading = false
+            refreshIcon!!.visibility = VISIBLE
+            refreshing!!.visibility = GONE
         }
     }
 }

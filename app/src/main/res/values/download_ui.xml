@@ -5,6 +5,7 @@
     <string name="download_group_artist">Artist</string>
     <string name="download_group_character">Character</string>
     <string name="download_group_group">Group</string>
+    <string name="download_group_uploader">Uploader</string>
     <string name="download_reorder_label">Reorder label</string>
     <string name="download_filter_list">Filter</string>
     <string name="download_view_mode">View</string>
@@ -22,6 +23,7 @@
         <item>@string/download_group_artist</item>
         <item>@string/download_group_character</item>
         <item>@string/download_group_group</item>
+        <item>@string/download_group_uploader</item>
     </string-array>
     <string-array name="download_metadata_types">
         <item>@string/download_group_artist</item>

@@ -132,6 +132,7 @@ class LimitsCountView : FrameLayout {
 
         val request = EhRequest()
             .setMethod(EhClient.METHOD_RESET_LIMIT)
+            .setArgs(detail.isIpBased)
             .setCallback(callback)
         EhApplication.getEhClient(context).execute(request)
     }
@@ -218,7 +219,7 @@ class LimitsCountView : FrameLayout {
             resources.getString(R.string.from_hentai_home, homeDetail!!.fromHentaiAtHome)
         //        currentPower.setText(getResources().getString(R.string.current_moderation_power, homeDetail.getCurrentModerationPower()));
         resetLimits!!.text = if (homeDetail!!.resetCost() < 0) resources.getString(R.string.unknown)
-            else resources.getString(R.string.reset_cost, homeDetail!!.resetCost)
+            else resources.getString(if (homeDetail!!.isIpBased) R.string.image_quota_unlock_cost else R.string.reset_cost, homeDetail!!.resetCost)
     }
 
     fun hide() {

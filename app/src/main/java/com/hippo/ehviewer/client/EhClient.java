@@ -210,7 +210,7 @@ public class EhClient {
                     case METHOD_GET_HOME:
                         return EhEngine.getHomeDetail(this, mOkHttpClient);
                     case METHOD_RESET_LIMIT:
-                        return EhEngine.resetLimit(this, mOkHttpClient);
+                        return EhEngine.resetLimit(this, mOkHttpClient, params != null && params.length > 0 && Boolean.TRUE.equals(params[0]));
                     default:
                         return new IllegalStateException("Can't detect method " + mMethod);
                 }

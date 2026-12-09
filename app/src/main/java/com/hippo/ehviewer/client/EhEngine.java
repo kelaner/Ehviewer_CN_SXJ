@@ -1451,9 +1451,9 @@ public class EhEngine {
         }
     }
 
-    public static HomeDetail resetLimit(@Nullable EhClient.Task task, OkHttpClient okHttpClient) throws Throwable {
+    public static HomeDetail resetLimit(@Nullable EhClient.Task task, OkHttpClient okHttpClient, boolean unlock) throws Throwable {
         FormBody.Builder builder = new FormBody.Builder();
-        builder.add("reset_imagelimit", "Reset Limit");
+        builder.add("reset_imagelimit", unlock ? "Unlock Quota" : "Reset Quota");
         String referer = EhUrl.getReferer();
         String url = EhUrl.getHomeUrl();
         Log.d(TAG, url);
@@ -1475,6 +1475,13 @@ public class EhEngine {
             headers = response.headers();
             assert response.body() != null;
             body = response.body().string();
+            if (body.contains("Insufficient funds.")) throw new com.hippo.ehviewer.client.exception.EhException("Insufficient funds.");
+            if (unlock) {
+                com.hippo.ehviewer.client.EhCookieStore store = EhApplication.getEhCookieStore(EhApplication.getInstance());
+                for (okhttp3.Cookie cookie : store.getCookies(okhttp3.HttpUrl.parse(EhUrl.HOST_E))) {
+                    if ("iq".equals(cookie.name())) store.addCookie(com.hippo.ehviewer.client.EhCookieStore.newCookie(cookie, EhUrl.DOMAIN_EX, false, false, false));
+                }
+            }
             String html = EhEventParse.parse(body);
             if (html != null) {
                 EhApplication.getInstance().showEventPane(html);

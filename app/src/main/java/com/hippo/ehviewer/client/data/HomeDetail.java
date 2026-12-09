@@ -10,6 +10,7 @@ public class HomeDetail {
     private long total = -1L;
     private long resetCost = -1L;
     private boolean ipBased;
+    private boolean ipRestricted;
     private long fromGalleryVisits = 0L;
     private long fromTorrentCompletions = 0L;
     private long fromArchiveDownloads = 0L;
@@ -91,13 +92,16 @@ public class HomeDetail {
 
     public String getImageLimits(Context context) {
         if (ipBased) {
-            return context.getString(R.string.ip_base_limits);
+            return context.getString(ipRestricted ? R.string.image_quota_ip_restricted : R.string.image_quota_ip_normal);
         }
         if (total < 0) return context.getString(R.string.unknown);
         return used + "/" + total;
     }
 
     public void setIpBased(boolean ipBased) { this.ipBased = ipBased; }
+    public boolean isIpBased() { return ipBased; }
+    public boolean isIpRestricted() { return ipRestricted; }
+    public void setIpRestricted(boolean restricted) { ipRestricted = restricted; }
 
     private String withGp(long l) {
         return l + " Gp";

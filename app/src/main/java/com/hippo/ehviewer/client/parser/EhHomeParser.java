@@ -80,12 +80,30 @@ public class EhHomeParser {
 
     private static void parseImageLimits(Element imageLimits, HomeDetail homeDetail) {
         String text = imageLimits.text();
+        Elements values = imageLimits.select("p > strong");
+        if (values.size() == 3) {
+            long used = NumberUtils.parseLongSafely(values.get(0).text().replace(",", ""), -1L);
+            long total = NumberUtils.parseLongSafely(values.get(1).text().replace(",", ""), -1L);
+            long cost = NumberUtils.parseLongSafely(values.get(2).text().replace(",", ""), -1L);
+            if (used >= 0 && total >= 0 && cost >= 0) {
+                homeDetail.setUsed(used);
+                homeDetail.setTotal(total);
+                homeDetail.setResetCost(cost);
+                return;
+            }
+        } else if (values.size() == 1 && imageLimits.selectFirst("input[name=reset_imagelimit]") != null) {
+            long cost = NumberUtils.parseLongSafely(values.get(0).text().replace(",", ""), -1L);
+            if (cost >= 0) {
+                homeDetail.setIpBased(true);
+                homeDetail.setIpRestricted(text.contains("your IP is currently restricted to lower-resolution images"));
+                homeDetail.setResetCost(cost);
+                return;
+            }
+        }
         Matcher quota = Pattern.compile("You are currently at ([0-9,]+) towards (?:your account limit|a limit) of ([0-9,]+)", Pattern.CASE_INSENSITIVE).matcher(text);
         if (quota.find()) {
             homeDetail.setUsed(NumberUtils.parseLongSafely(getGroupIntString(1, quota), -1L));
             homeDetail.setTotal(NumberUtils.parseLongSafely(getGroupIntString(2, quota), -1L));
-        } else if (text.toLowerCase(java.util.Locale.ROOT).contains("ip-based limits")) {
-            homeDetail.setIpBased(true);
         }
         Matcher cost = Pattern.compile("(?:Reset Cost:|reset your image quota by spending) *([0-9,]+) *GP", Pattern.CASE_INSENSITIVE).matcher(text);
         if (cost.find()) homeDetail.setResetCost(NumberUtils.parseLongSafely(getGroupIntString(1, cost), -1L));

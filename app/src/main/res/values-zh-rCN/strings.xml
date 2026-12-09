@@ -947,6 +947,8 @@
     <string name="reset_cost">花费 %s 重置</string>
     <string name="ip_base_limits">IP基础限制</string>
     <string name="image_quota_title">图片配额</string>
+    <string name="image_funds_balance">资金：%1$,d+ GP / %2$,d C</string>
+    <string name="image_funds_unavailable">资金：暂不可用</string>
     <string name="image_quota_ip_normal">IP 配额：正常</string>
     <string name="image_quota_ip_restricted">IP 配额：受限</string>
     <string name="image_quota_unlock_cost">解锁配额：%s</string>

@@ -1418,6 +1418,16 @@ public class EhEngine {
         return new EhNewsDetail();
     }
 
+    public static long[] getFunds(@Nullable EhClient.Task task, OkHttpClient client) throws Throwable {
+        Request request = new EhRequestBuilder(EhUrl.HOST_E + "exchange.php?t=gp", EhUrl.getReferer()).build();
+        Call call = client.newCall(request);
+        if (task != null) task.setCall(call);
+        try (Response response = call.execute()) {
+            if (!response.isSuccessful() || response.body() == null) throw new com.hippo.ehviewer.client.exception.EhException("Unable to load funds");
+            return com.hippo.ehviewer.client.parser.FundsParser.parse(response.body().string());
+        }
+    }
+
     public static HomeDetail getHomeDetail(@Nullable EhClient.Task task, OkHttpClient okHttpClient) throws Throwable {
         String referer = EhUrl.getReferer();
         String url = EhUrl.getHomeUrl();

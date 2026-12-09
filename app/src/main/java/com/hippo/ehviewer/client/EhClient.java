@@ -70,6 +70,7 @@ public class EhClient {
     public static final int METHOD_GET_HOME = 25;
     public static final int METHOD_RESET_LIMIT = 26;
     public static final int METHOD_GET_EDIT_COMMENT = 29;
+    public static final int METHOD_GET_FUNDS = 30;
 
     private final ThreadPoolExecutor mRequestThreadPool;
     private final OkHttpClient mOkHttpClient;
@@ -209,6 +210,8 @@ public class EhClient {
                         return EhEngine.getEhNews(this, mOkHttpClient);
                     case METHOD_GET_HOME:
                         return EhEngine.getHomeDetail(this, mOkHttpClient);
+                    case METHOD_GET_FUNDS:
+                        return EhEngine.getFunds(this, mOkHttpClient);
                     case METHOD_RESET_LIMIT:
                         return EhEngine.resetLimit(this, mOkHttpClient, params != null && params.length > 0 && Boolean.TRUE.equals(params[0]));
                     default:

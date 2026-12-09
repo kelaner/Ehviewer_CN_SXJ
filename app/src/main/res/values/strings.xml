@@ -1038,6 +1038,8 @@
     <string name="reset_cost">Cost %s To Reset</string>
     <string name="ip_base_limits">IP-based limits</string>
     <string name="image_quota_title">Image quota</string>
+    <string name="image_funds_balance">Funds: %1$,d+ GP / %2$,d C</string>
+    <string name="image_funds_unavailable">Funds: unavailable</string>
     <string name="image_quota_ip_normal">IP quota: normal</string>
     <string name="image_quota_ip_restricted">IP quota: restricted</string>
     <string name="image_quota_unlock_cost">Unlock quota: %s</string>

@@ -17,6 +17,8 @@ public class ImageQuotaPreference extends Preference {
     private HomeDetail detail;
     private AlertDialog dialog;
     private boolean loading;
+    private long[] funds;
+    private int fundsRequest;
 
     public ImageQuotaPreference(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -32,6 +34,7 @@ public class ImageQuotaPreference extends Preference {
         dialog.setOnShowListener(ignored -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> reset());
+            loadFunds();
             load(false);
         });
         dialog.show();
@@ -53,6 +56,7 @@ public class ImageQuotaPreference extends Preference {
                     @Override public void onSuccess(HomeDetail result) {
                         loading = false;
                         detail = result;
+                        if (reset) loadFunds();
                         setSummary(result.getImageLimits(getContext()));
                         bind();
                     }
@@ -73,12 +77,27 @@ public class ImageQuotaPreference extends Preference {
         if (detail == null || dialog == null || !dialog.isShowing()) return;
         String cost = detail.resetCost() < 0 ? getContext().getString(R.string.unknown)
                 : getContext().getString(detail.isIpBased() ? R.string.image_quota_unlock_cost : R.string.reset_cost, detail.getResetCost());
-        dialog.setMessage(detail.getImageLimits(getContext()) + "\n" + cost);
+        String balance = funds == null ? getContext().getString(R.string.image_funds_unavailable)
+                : getContext().getString(R.string.image_funds_balance, funds[1], funds[0]);
+        dialog.setMessage(detail.getImageLimits(getContext()) + "\n" + cost + "\n" + balance);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(detail.isIpBased() ? R.string.image_quota_unlock : R.string.image_quota_reset);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(!loading && detail.resetCost() > 0);
     }
 
     private void reset() {
         if (!loading && detail != null && detail.resetCost() > 0) load(true);
+    }
+
+    private void loadFunds() {
+        if (!Settings.isLogin()) return;
+        int requestId = ++fundsRequest;
+        funds = null;
+        EhRequest request = new EhRequest().setMethod(EhClient.METHOD_GET_FUNDS)
+                .setCallback(new EhClient.Callback<long[]>() {
+                    @Override public void onSuccess(long[] result) { if (requestId == fundsRequest) { funds = result; bind(); } }
+                    @Override public void onFailure(Exception e) { if (requestId == fundsRequest) { funds = null; bind(); } }
+                    @Override public void onCancel() { if (requestId == fundsRequest) { funds = null; bind(); } }
+                });
+        EhApplication.getEhClient(getContext()).execute(request);
     }
 }

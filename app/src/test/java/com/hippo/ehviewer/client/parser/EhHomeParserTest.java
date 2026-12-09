@@ -10,6 +10,18 @@ import org.junit.Test;
 import java.lang.reflect.Method;
 
 public class EhHomeParserTest {
+    @Test public void fundsParseCreditsAndThousandGp() throws Exception {
+        assertArrayEquals(new long[]{12345, 6789000}, FundsParser.parse(
+                "<p>Available: <b>12,345</b> Credits</p><p>Available: <b>6,789</b> kGP</p>"));
+    }
+
+    @Test public void fundsRejectMissingValues() throws Exception {
+        try {
+            FundsParser.parse("<p>Available: 123 Credits</p>");
+            fail("Missing GP must not be displayed as zero");
+        } catch (com.hippo.ehviewer.client.exception.EhException expected) { }
+    }
+
     private HomeDetail parseBox(String html) throws Exception {
         Element box = Jsoup.parse("<div class='homebox'>" + html + "</div>").selectFirst(".homebox");
         HomeDetail result = new HomeDetail();

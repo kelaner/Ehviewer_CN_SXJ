@@ -87,6 +87,7 @@ import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import okhttp3.Call;
@@ -134,6 +135,7 @@ public final class SpiderQueen implements Runnable {
     private final Object mWorkerLock = new Object();
     private final Object mPTokenLock = new Object();
     private final AtomicReference<SpiderInfo> mSpiderInfo = new AtomicReference<>();
+    private final AtomicBoolean mSourcesChanged = new AtomicBoolean();
     private final Queue<Integer> mRequestPTokenQueue = new ConcurrentLinkedQueue<>();
     private final Object mPageStateLock = new Object();
     // Store request page. The index may be invalid
@@ -769,6 +771,11 @@ public final class SpiderQueen implements Runnable {
         }
     }
 
+    public SpiderInfo.Quality getDownloadQuality() {
+        SpiderInfo info = mSpiderInfo.get();
+        return info == null ? SpiderInfo.Quality.UNKNOWN : info.getQuality();
+    }
+
     public int getStartPage() {
         SpiderInfo spiderInfo = readSpiderInfoFromLocal();
         if (spiderInfo != null) {
@@ -1363,7 +1370,8 @@ public final class SpiderQueen implements Runnable {
                 String targetImageUrl;
                 String referer;
                 referer = EhUrl.getPageUrl(gid, index, pToken);
-                if (Settings.getDownloadOriginImage() && !TextUtils.isEmpty(originImageUrl)) {
+                boolean original = Settings.getDownloadOriginImage() && !TextUtils.isEmpty(originImageUrl);
+                if (original) {
                     targetImageUrl = originImageUrl;
 //                    String refNew;
 //                    if (targetImageUrl.contains("?")) {
@@ -1580,6 +1588,12 @@ public final class SpiderQueen implements Runnable {
                     }
 
                     // Download finished
+                    SpiderInfo info = mSpiderInfo.get();
+                    // Cached pages can later be copied into a new download without another request.
+                    if (info != null && (mSpiderDen.shouldWriteToDownloadDir() || mSpiderDen.getDownloadDir() == null)) {
+                        info.recordSource(index, original);
+                        mSourcesChanged.set(true);
+                    }
                     updatePageState(index, STATE_FINISHED);
                     try {
                         Thread.sleep(mDownloadDelay);
@@ -1784,6 +1798,10 @@ public final class SpiderQueen implements Runnable {
             }
 
             if (finish) {
+                SpiderInfo info = mSpiderInfo.get();
+                if (info != null && mSourcesChanged.getAndSet(false)) {
+                    writeSpiderInfoToLocal(info);
+                }
                 notifyFinish();
             }
             cancelTimeCount();

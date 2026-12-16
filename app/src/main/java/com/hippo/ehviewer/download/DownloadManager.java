@@ -1280,6 +1280,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
                     mCurrentSpider = null;
                     // Release spider
                     if (spider != null) {
+                        if (info != null) info.downloadQuality = spider.getDownloadQuality();
                         spider.removeOnSpiderListener(DownloadManager.this);
                         SpiderQueen.releaseSpiderQueen(spider, SpiderQueen.MODE_DOWNLOAD);
                     }

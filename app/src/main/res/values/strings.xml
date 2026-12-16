@@ -1038,7 +1038,15 @@
     <string name="reset_cost">Cost %s To Reset</string>
     <string name="ip_base_limits">IP-based limits</string>
     <string name="image_quota_title">Image quota</string>
+    <string name="image_browsing_quota">Image views: %1$,d / %2$,d used</string>
+    <string name="image_browsing_normal">Image views: IP normal (no counts)</string>
+    <string name="image_browsing_restricted">Image views: IP restricted (no counts)</string>
+    <string name="image_browsing_unknown">Image views: unavailable</string>
     <string name="image_funds_balance">Funds: %1$,d+ GP / %2$,d C</string>
+    <string name="download_quality_original">Original</string>
+    <string name="download_quality_standard">Non-original</string>
+    <string name="download_quality_mixed">Mixed</string>
+    <string name="download_quality_unknown">Unknown quality</string>
     <string name="image_funds_unavailable">Funds: unavailable</string>
     <string name="image_quota_ip_normal">IP quota: normal</string>
     <string name="image_quota_ip_restricted">IP quota: restricted</string>

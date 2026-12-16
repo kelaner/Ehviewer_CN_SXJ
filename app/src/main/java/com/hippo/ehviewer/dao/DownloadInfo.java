@@ -3,6 +3,7 @@ package com.hippo.ehviewer.dao;
 import org.greenrobot.greendao.annotation.*;
 import android.os.Parcel;
 import com.hippo.ehviewer.client.data.GalleryInfo;
+import com.hippo.ehviewer.spider.SpiderInfo;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.JSONArray;
 import java.util.ArrayList;
@@ -13,6 +14,8 @@ import java.util.ArrayList;
  */
 @Entity(nameInDb = "DOWNLOADS")
 public class DownloadInfo extends GalleryInfo {
+	@Transient
+	public SpiderInfo.Quality downloadQuality;
 
 	public int state;
 	public int legacy;

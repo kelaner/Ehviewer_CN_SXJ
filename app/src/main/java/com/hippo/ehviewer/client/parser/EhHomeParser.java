@@ -81,15 +81,15 @@ public class EhHomeParser {
     private static void parseImageLimits(Element imageLimits, HomeDetail homeDetail) {
         String text = imageLimits.text();
         Elements values = imageLimits.select("p > strong");
-        if (values.size() == 3) {
+        if (values.size() == 3 || (values.size() == 2 && values.get(0).parent() == values.get(1).parent())) {
             long used = NumberUtils.parseLongSafely(values.get(0).text().replace(",", ""), -1L);
             long total = NumberUtils.parseLongSafely(values.get(1).text().replace(",", ""), -1L);
-            long cost = NumberUtils.parseLongSafely(values.get(2).text().replace(",", ""), -1L);
-            if (used >= 0 && total >= 0 && cost >= 0) {
+            if (used >= 0 && total >= 0) {
                 homeDetail.setUsed(used);
                 homeDetail.setTotal(total);
-                homeDetail.setResetCost(cost);
-                return;
+                if (values.size() == 3) {
+                    homeDetail.setResetCost(NumberUtils.parseLongSafely(values.get(2).text().replace(",", ""), -1L));
+                }
             }
         } else if (values.size() == 1 && imageLimits.selectFirst("input[name=reset_imagelimit]") != null) {
             long cost = NumberUtils.parseLongSafely(values.get(0).text().replace(",", ""), -1L);
@@ -97,7 +97,6 @@ public class EhHomeParser {
                 homeDetail.setIpBased(true);
                 homeDetail.setIpRestricted(text.contains("your IP is currently restricted to lower-resolution images"));
                 homeDetail.setResetCost(cost);
-                return;
             }
         }
         Matcher quota = Pattern.compile("You are currently at ([0-9,]+) towards (?:your account limit|a limit) of ([0-9,]+)", Pattern.CASE_INSENSITIVE).matcher(text);

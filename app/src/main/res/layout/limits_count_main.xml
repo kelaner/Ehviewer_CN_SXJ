@@ -100,7 +100,7 @@
     <FrameLayout
         android:id="@+id/limits_view"
         android:layout_width="match_parent"
-        android:layout_height="36dp"
+        android:layout_height="60dp"
         android:layout_marginHorizontal="@dimen/limits_layout_padding"
         android:background="@drawable/limits_shape"
         android:paddingHorizontal="@dimen/limits_layout_margin_h">
@@ -108,14 +108,19 @@
         <TextView
             android:id="@+id/limits_count"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_gravity="center"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical|center_horizontal"
             android:minWidth="0dp"
             android:minHeight="48dp"
-            android:text="\????/????"
+            android:paddingHorizontal="24dp"
+            android:maxLines="3"
+            android:text="…"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="9sp"
+            app:autoSizeMaxTextSize="14sp"
             app:insetForeground="@android:color/transparent" />
 
         <ImageView

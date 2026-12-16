@@ -6,7 +6,7 @@ import com.hippo.ehviewer.R;
 
 public class HomeDetail {
 
-    private long used = 0L;
+    private long used = -1L;
     private long total = -1L;
     private long resetCost = -1L;
     private boolean ipBased;
@@ -91,11 +91,15 @@ public class HomeDetail {
     }
 
     public String getImageLimits(Context context) {
-        if (ipBased) {
-            return context.getString(ipRestricted ? R.string.image_quota_ip_restricted : R.string.image_quota_ip_normal);
+        if (used >= 0 && total >= 0) {
+            String quota = context.getString(R.string.image_browsing_quota, used, total);
+            if (!ipBased) return quota;
+            return quota + "\n" + context.getString(ipRestricted ? R.string.image_quota_ip_restricted : R.string.image_quota_ip_normal);
         }
-        if (total < 0) return context.getString(R.string.unknown);
-        return used + "/" + total;
+        if (ipBased) {
+            return context.getString(ipRestricted ? R.string.image_browsing_restricted : R.string.image_browsing_normal);
+        }
+        return context.getString(R.string.image_browsing_unknown);
     }
 
     public void setIpBased(boolean ipBased) { this.ipBased = ipBased; }

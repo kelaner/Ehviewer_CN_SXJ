@@ -947,7 +947,15 @@
     <string name="reset_cost">花费 %s 重置</string>
     <string name="ip_base_limits">IP基础限制</string>
     <string name="image_quota_title">图片配额</string>
+    <string name="image_browsing_quota">图片浏览额度：已用 %1$,d / %2$,d</string>
+    <string name="image_browsing_normal">图片浏览额度：IP 正常（无明细）</string>
+    <string name="image_browsing_restricted">图片浏览额度：IP 受限（无明细）</string>
+    <string name="image_browsing_unknown">图片浏览额度：暂不可用</string>
     <string name="image_funds_balance">资金：%1$,d+ GP / %2$,d C</string>
+    <string name="download_quality_original">原图</string>
+    <string name="download_quality_standard">非原图</string>
+    <string name="download_quality_mixed">混合</string>
+    <string name="download_quality_unknown">画质未知</string>
     <string name="image_funds_unavailable">资金：暂不可用</string>
     <string name="image_quota_ip_normal">IP 配额：正常</string>
     <string name="image_quota_ip_restricted">IP 配额：受限</string>

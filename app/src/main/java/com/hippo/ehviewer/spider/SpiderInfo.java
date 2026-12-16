@@ -75,6 +75,39 @@ public class SpiderInfo {
     public long gid = -1;
     public String token = null;
     public int pages = -1;
+    public enum Quality { ORIGINAL, STANDARD, MIXED, UNKNOWN }
+    private char[] sources;
+
+    public synchronized void recordSource(int index, boolean original) {
+        if (index < 0 || index >= pages) return;
+        if (sources == null || sources.length != pages) {
+            sources = new char[pages];
+            java.util.Arrays.fill(sources, '?');
+        }
+        sources[index] = original ? 'O' : 'S';
+    }
+
+    public synchronized Quality getQuality() {
+        if (sources == null || sources.length != pages) return Quality.UNKNOWN;
+        boolean original = false, standard = false;
+        for (char source : sources) {
+            if (source == 'O') original = true;
+            else if (source == 'S') standard = true;
+            else return Quality.UNKNOWN;
+        }
+        return original && standard ? Quality.MIXED : original ? Quality.ORIGINAL : Quality.STANDARD;
+    }
+
+    // Older readers skip this reserved header line. Legacy files contain just "1".
+    synchronized String sourceHeader() {
+        return sources == null ? "1" : "q:" + new String(sources);
+    }
+
+    void readSources(String header) {
+        if (header.startsWith("q:") && header.length() == pages + 2) {
+            sources = header.substring(2).toCharArray();
+        }
+    }
     public int previewPages = -1;
     public int previewPerPage = -1;
     public SparseArray<String> pTokenMap = null;
@@ -194,7 +227,7 @@ public class SpiderInfo {
         spiderInfo.startPage = getStartPage(line);
         spiderInfo.gid = Long.parseLong(IOUtils.readAsciiLine(is, MAX_SPIDER_INFO_HEADER_LINE));
         spiderInfo.token = IOUtils.readAsciiLine(is, MAX_SPIDER_INFO_HEADER_LINE);
-        IOUtils.readAsciiLine(is, MAX_SPIDER_INFO_HEADER_LINE);
+        String sources = IOUtils.readAsciiLine(is, MAX_SPIDER_INFO_PAGES + 3);
         spiderInfo.previewPages = Integer.parseInt(IOUtils.readAsciiLine(is, MAX_SPIDER_INFO_HEADER_LINE));
         line = IOUtils.readAsciiLine(is, MAX_SPIDER_INFO_HEADER_LINE);
         if (version != 1) {
@@ -204,6 +237,7 @@ public class SpiderInfo {
         if (spiderInfo.pages <= 0 || spiderInfo.pages > MAX_SPIDER_INFO_PAGES) {
             return null;
         }
+        spiderInfo.readSources(sources);
         return spiderInfo;
     }
 
@@ -266,7 +300,7 @@ public class SpiderInfo {
             writer.write("\n");
             writer.write(token);
             writer.write("\n");
-            writer.write("1");
+            writer.write(sourceHeader());
             writer.write("\n");
             writer.write(Integer.toString(previewPages));
             writer.write("\n");

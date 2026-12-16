@@ -39,8 +39,26 @@ public class EhHomeParserTest {
         assertFalse(detail.isIpBased());
     }
 
+    @Test public void quotaWithoutResetPriceStillShowsCounts() throws Exception {
+        HomeDetail detail = parseBox("<p><strong>0</strong> / <strong>5,000</strong></p>");
+        assertEquals(0, detail.getUsed());
+        assertEquals(5000, detail.getTotal());
+        assertEquals(-1, detail.resetCost());
+    }
+
+    @Test public void ipUnlockDoesNotHideReportedCounts() throws Exception {
+        HomeDetail detail = parseBox("<p>You are currently at 123 towards a limit of 5,000</p>"
+                + "<p>Unlock for <strong>20,000</strong> GP</p><input name='reset_imagelimit'>");
+        assertTrue(detail.isIpBased());
+        assertEquals(123, detail.getUsed());
+        assertEquals(5000, detail.getTotal());
+        assertEquals(20000, detail.resetCost());
+    }
+
     @Test public void ipQuotaUsesUnlockCost() throws Exception {
         HomeDetail detail = parseBox("<p>Unlock for <strong>20,000</strong> GP</p><input name='reset_imagelimit'>");
+        assertEquals(-1, detail.getUsed());
+        assertEquals(-1, detail.getTotal());
         assertTrue(detail.isIpBased());
         assertEquals(20000, detail.resetCost());
         assertFalse(detail.isIpRestricted());

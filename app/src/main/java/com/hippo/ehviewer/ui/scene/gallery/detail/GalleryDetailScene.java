@@ -1445,8 +1445,8 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
         }
         if (null != gd.uploader) {
             ListUrlBuilder lub = new ListUrlBuilder();
-            lub.setMode(ListUrlBuilder.MODE_UPLOADER);
-            lub.setKeyword(gd.uploader);
+            lub.setMode(ListUrlBuilder.MODE_NORMAL);
+            lub.setKeyword("uploader:" + gd.uploader);
             GalleryListScene.startScene(this, lub);
         }
     }
@@ -1513,8 +1513,8 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
                 return;
             }
             ListUrlBuilder lub = new ListUrlBuilder();
-            lub.setMode(ListUrlBuilder.MODE_UPLOADER);
-            lub.setKeyword(uploader);
+            lub.setMode(ListUrlBuilder.MODE_NORMAL);
+            lub.setKeyword("uploader:" + uploader);
             GalleryListScene.startScene(this, lub);
         } else if (mCategory == v) {
             int category = getCategory();

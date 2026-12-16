@@ -34,6 +34,8 @@ class LimitsCountView : FrameLayout {
 
     private var homeDetail: HomeDetail? = null
     private var loading = false
+    private var fundsRequest = 0
+    private var fundsText = "…"
 
     private var onViewNeedGone: OnViewNeedGone? = null
     private var onViewNeedVisible: OnViewNeedVisible? = null
@@ -42,7 +44,7 @@ class LimitsCountView : FrameLayout {
 
     private var animating = false
 
-    private var index = 4
+    private var index = 0
 
     private val rows: MutableList<TextView?> = ArrayList()
 
@@ -98,6 +100,7 @@ class LimitsCountView : FrameLayout {
         rows.add(fromHentai)
         //        rows.add(currentPower);
         rows.add(resetLimits)
+        index = rows.lastIndex
 
         setOnClickListener { view: View -> this.onClick(view) }
 
@@ -160,6 +163,7 @@ class LimitsCountView : FrameLayout {
     private fun onLoadData(view: View) {
         if (loading || !Settings.isLogin() || !Settings.getShowEhLimits()) return
         loading = true
+        loadFunds()
         refreshIcon!!.visibility = GONE
         refreshing!!.visibility = VISIBLE
         val callback: EhClient.Callback<HomeDetail>
@@ -203,6 +207,30 @@ class LimitsCountView : FrameLayout {
     private fun removeNext() {
         rows[index]!!.animate().translationZ(0f).alpha(0f).setDuration(100)
             .setListener(onViewNeedGone)
+    }
+
+    private fun bindSummary() {
+        val quota = homeDetail?.getImageLimits(context) ?: resources.getString(R.string.image_browsing_unknown)
+        limitsCount?.text = "$fundsText\n$quota"
+    }
+
+    private fun loadFunds() {
+        val id = ++fundsRequest
+        val callback = object : EhClient.Callback<LongArray> {
+            override fun onSuccess(result: LongArray) {
+                if (id != fundsRequest) return
+                fundsText = resources.getString(R.string.image_funds_balance, result[1], result[0])
+                bindSummary()
+            }
+            override fun onFailure(e: Exception) = onCancel()
+            override fun onCancel() {
+                if (id != fundsRequest) return
+                fundsText = resources.getString(R.string.image_funds_unavailable)
+                bindSummary()
+            }
+        }
+        EhApplication.getEhClient(context).execute(EhRequest()
+            .setMethod(EhClient.METHOD_GET_FUNDS).setCallback(callback))
     }
 
     private fun bindingData() {
@@ -298,7 +326,8 @@ class LimitsCountView : FrameLayout {
         override fun onSuccess(result: HomeDetail) {
             loading = false
             homeDetail = result
-            limitsCount!!.text = homeDetail!!.getImageLimits(context)
+            bindSummary()
+            if (view === resetLimits) loadFunds()
             refreshIcon!!.visibility = VISIBLE
             refreshing!!.visibility = GONE
             bindingData()
@@ -309,6 +338,8 @@ class LimitsCountView : FrameLayout {
 
         override fun onFailure(e: Exception) {
             loading = false
+            homeDetail = null
+            bindSummary()
             refreshIcon!!.visibility = VISIBLE
             refreshing!!.visibility = GONE
             Toast.makeText(context, e.localizedMessage ?: context.getString(R.string.unknown), Toast.LENGTH_SHORT).show()

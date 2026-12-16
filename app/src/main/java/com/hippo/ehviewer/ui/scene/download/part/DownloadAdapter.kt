@@ -230,7 +230,6 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
 
 
             holder.title.text = title
-            holder.uploader.text = info.uploader
 
             // Handle rating display for imported archives
             if (localImport) {
@@ -242,6 +241,14 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
             }
 
             val spiderInfo = mCallback.spiderInfoMap!![info.gid]
+            val quality = when (info.downloadQuality ?: spiderInfo?.quality) {
+                SpiderInfo.Quality.ORIGINAL -> R.string.download_quality_original
+                SpiderInfo.Quality.STANDARD -> R.string.download_quality_standard
+                SpiderInfo.Quality.MIXED -> R.string.download_quality_mixed
+                else -> R.string.download_quality_unknown
+            }
+            holder.uploader.text = listOfNotNull(mScene.getString(quality),
+                info.uploader?.takeIf { it.isNotBlank() }).joinToString(" · ")
 
             if (spiderInfo != null) {
                 val startPage = spiderInfo.startPage + 1

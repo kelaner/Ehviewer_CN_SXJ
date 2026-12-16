@@ -1044,11 +1044,13 @@
     <string name="image_browsing_unknown">Image views: unavailable</string>
     <string name="image_funds_balance">Funds: %1$,d+ GP / %2$,d C</string>
     <string name="download_quality_original">Original</string>
+    <string name="download_filter_by_quality">Filter by quality</string>
+    <string name="download_quality_one_standard">Original (1 resampled page)</string>
+    <string name="download_quality_two_standard">Original (2 resampled pages)</string>
     <string name="download_quality_standard">Non-original</string>
     <string name="download_quality_mixed">Mixed</string>
     <string name="download_quality_unknown">Unknown quality</string>
     <string name="download_quality_likely_original">Likely original</string>
-    <string name="download_quality_likely_standard">Likely resampled</string>
     <string name="download_quality_size_mismatch">Size mismatch</string>
     <string name="drawer_browsing_quota">Image views: %1$s</string>
     <string name="drawer_ip_normal">IP normal</string>

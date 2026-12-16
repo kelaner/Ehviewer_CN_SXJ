@@ -158,6 +158,7 @@ public class DownloadsScene extends ToolbarScene
     private com.hippo.ehviewer.download.DownloadMetadataLoader mMetadataLoader;
     private com.hippo.ehviewer.ui.scene.download.part.DownloadRefreshDialog mRefreshDialog;
     private boolean mPageCountScanRunning;
+    private boolean mQualityScanRunning;
 
     public String getGrouping() { return mGrouping; }
     public String getGroupSelection() { return mGroupSelection; }
@@ -358,6 +359,7 @@ public class DownloadsScene extends ToolbarScene
         }
 
         List<DownloadInfo> source = new ArrayList<>(mDownloadManager.getAllDownloadInfoList());
+        if (mProjection.hasQualityFilter() && !mQualityScanRunning) loadMissingQualities(source);
         if ("custom".equals(mGrouping)) {
             if (!"@all".equals(mGroupSelection)) {
                 if (mGroupSelection.startsWith("label:")) {
@@ -395,6 +397,37 @@ public class DownloadsScene extends ToolbarScene
         mBackList = source;
         rebuildDisplayedList();
         mPaginationController.queryUnreadSpiderInfo();
+    }
+
+    private void loadMissingQualities(List<DownloadInfo> source) {
+        List<DownloadInfo> pending = new ArrayList<>();
+        for (DownloadInfo info : source) {
+            if (info.downloadQuality == null && (info.archiveUri == null || info.archiveUri.isEmpty())) pending.add(info);
+        }
+        if (pending.isEmpty()) return;
+        mQualityScanRunning = true;
+        com.hippo.util.IoThreadPoolExecutor.Companion.getInstance().execute(() -> {
+            Map<Long, SpiderInfo.Quality> results = new java.util.HashMap<>();
+            for (DownloadInfo info : pending) {
+                if (Thread.currentThread().isInterrupted()) break;
+                try {
+                    SpiderInfo header = SpiderInfo.getSpiderInfo(info);
+                    results.put(info.gid, header == null ? SpiderInfo.Quality.UNKNOWN : header.getQuality());
+                } catch (RuntimeException unavailable) {
+                    // Leave inaccessible storage eligible for a later retry.
+                }
+            }
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                mQualityScanRunning = false;
+                for (DownloadInfo info : pending) {
+                    if (info.downloadQuality == null) info.downloadQuality = results.get(info.gid);
+                }
+                if (mAdapter != null && mProjection.hasQualityFilter()) {
+                    rebuildDisplayedList();
+                    mPaginationController.queryUnreadSpiderInfo();
+                }
+            });
+        });
     }
 
     private void rebuildDisplayedList() {
@@ -776,6 +809,12 @@ public class DownloadsScene extends ToolbarScene
         return R.menu.scene_download;
     }
 
+    @Override
+    public void onMenuCreated(android.view.Menu menu) {
+        super.onMenuCreated(menu);
+        menu.findItem(mProjection.qualityId()).setChecked(true);
+    }
+
     @SuppressLint("NonConstantResourceId")
     @Override
     public boolean onMenuItemClick(MenuItem item) {
@@ -786,6 +825,13 @@ public class DownloadsScene extends ToolbarScene
         }
 
         int id = item.getItemId();
+        for (DownloadListProjection.Quality quality : DownloadListProjection.Quality.values()) {
+            if (quality.id == id) {
+                item.setChecked(true);
+                mSearchController.gotoFilterAndSort(id);
+                return true;
+            }
+        }
         switch (id) {
             case R.id.download_view_mode: {
                 if (mDragDropManager != null) mDragDropManager.cancelDrag();
@@ -1106,7 +1152,7 @@ public class DownloadsScene extends ToolbarScene
 
     @Override
     public void onUpdate(@NonNull DownloadInfo info, @NonNull List<DownloadInfo> list, LinkedList<DownloadInfo> mWaitList) {
-        if (mProjection.hasStateFilter()) {
+        if (mProjection.hasStateFilter() || mProjection.hasQualityFilter()) {
             rebuildDisplayedList();
         } else if (mList != null && mAdapter != null) {
             int index = mList.indexOf(info);

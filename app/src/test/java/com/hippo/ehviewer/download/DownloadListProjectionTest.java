@@ -3,6 +3,7 @@ package com.hippo.ehviewer.download;
 import com.hippo.ehviewer.R;
 import com.hippo.ehviewer.client.EhConfig;
 import com.hippo.ehviewer.dao.DownloadInfo;
+import com.hippo.ehviewer.spider.SpiderInfo;
 import com.hippo.ehviewer.ui.scene.download.part.DownloadListProjection;
 
 import org.junit.Test;
@@ -15,6 +16,46 @@ import static org.junit.Assert.assertEquals;
 
 /** Regression contracts for preserving active conditions across a changed download source. */
 public class DownloadListProjectionTest {
+    @Test public void sizeMatchNeverOverridesKnownSourceAndIncludesBothBoundaries() {
+        DownloadListProjection view = new DownloadListProjection();
+        List<DownloadInfo> source = new ArrayList<>();
+        for (double ratio : new double[]{0.959, 0.96, 1.04, 1.041, 1, 1, 1, 0.79, 1}) {
+            DownloadInfo info = item(source.size() + 1, DownloadInfo.STATE_FINISH, EhConfig.MANGA);
+            info.downloadSizeRatio = ratio;
+            source.add(info);
+        }
+        source.get(4).downloadQuality = SpiderInfo.Quality.STANDARD;
+        source.get(5).archiveUri = "content://archive";
+        source.get(6).state = DownloadInfo.STATE_FAILED;
+        view.select(R.id.sort_by_gallery_id_desc);
+        view.select(R.id.quality_original);
+        assertEquals(Arrays.asList(9L, 3L, 2L), ids(view.apply(null, source, null)));
+        view.select(R.id.quality_likely_original);
+        assertEquals(Arrays.asList(4L, 1L), ids(view.apply(null, source, null)));
+        view.select(R.id.quality_standard);
+        assertEquals(Arrays.asList(8L, 5L), ids(view.apply(null, source, null)));
+        view.select(R.id.quality_unknown);
+        assertEquals(Arrays.asList(7L, 6L), ids(view.apply(null, source, null)));
+        view.select(R.id.failed);
+        view.select(R.id.quality_all);
+        assertEquals(Arrays.asList(7L), ids(view.apply(null, source, null)));
+    }
+
+    @Test public void sizeWarningsAreSearchableAlongsideSourceLabels() {
+        DownloadListProjection view = new DownloadListProjection();
+        DownloadInfo info = item(1, DownloadInfo.STATE_FINISH, EhConfig.MANGA);
+        info.downloadSizeRatio = 0.5;
+        info.downloadQuality = SpiderInfo.Quality.ORIGINAL;
+        view.select(R.id.quality_mismatch);
+        assertEquals(1, view.apply(null, Arrays.asList(info), null).size());
+        view.select(R.id.quality_original);
+        assertEquals(1, view.apply(null, Arrays.asList(info), null).size());
+        info.downloadQuality = SpiderInfo.Quality.MIXED;
+        assertEquals(0, view.apply(null, Arrays.asList(info), null).size());
+        view.select(R.id.quality_mixed);
+        assertEquals(1, view.apply(null, Arrays.asList(info), null).size());
+    }
+
     private static DownloadInfo item(long gid, int state, int category) {
         DownloadInfo info = new DownloadInfo(gid);
         info.state = state;

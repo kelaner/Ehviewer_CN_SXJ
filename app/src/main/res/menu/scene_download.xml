@@ -124,6 +124,20 @@
                 app:showAsAction="ifRoom"/>
         </menu>
     </item>
+    <item android:id="@+id/filter_by_quality" android:title="@string/download_filter_by_quality"
+        app:showAsAction="never">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item android:id="@+id/quality_all" android:title="@string/download_status_all" android:checked="true" />
+                <item android:id="@+id/quality_original" android:title="@string/download_quality_original" />
+                <item android:id="@+id/quality_likely_original" android:title="@string/download_quality_likely_original" />
+                <item android:id="@+id/quality_standard" android:title="@string/download_quality_standard" />
+                <item android:id="@+id/quality_mixed" android:title="@string/download_quality_mixed" />
+                <item android:id="@+id/quality_mismatch" android:title="@string/download_quality_size_mismatch" />
+                <item android:id="@+id/quality_unknown" android:title="@string/download_quality_unknown" />
+            </group>
+        </menu>
+    </item>
     <item android:id="@+id/filter_by_kind"
         android:title="@string/download_filter_by_kind"
         app:showAsAction="never">

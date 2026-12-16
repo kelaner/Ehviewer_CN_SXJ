@@ -75,7 +75,7 @@ public class SpiderInfo {
     public long gid = -1;
     public String token = null;
     public int pages = -1;
-    public enum Quality { ORIGINAL, STANDARD, MIXED, UNKNOWN }
+    public enum Quality { ORIGINAL, ONE_STANDARD, TWO_STANDARD, STANDARD, MIXED, UNKNOWN }
     private char[] sources;
 
     public synchronized void recordSource(int index, boolean original) {
@@ -89,13 +89,17 @@ public class SpiderInfo {
 
     public synchronized Quality getQuality() {
         if (sources == null || sources.length != pages) return Quality.UNKNOWN;
-        boolean original = false, standard = false;
+        int standard = 0;
         for (char source : sources) {
-            if (source == 'O') original = true;
-            else if (source == 'S') standard = true;
-            else return Quality.UNKNOWN;
+            if (source == 'S') standard++;
+            else if (source != 'O') return Quality.UNKNOWN;
         }
-        return original && standard ? Quality.MIXED : original ? Quality.ORIGINAL : Quality.STANDARD;
+        if (standard == 0) return Quality.ORIGINAL;
+        if (standard == pages) return Quality.STANDARD;
+        if (standard * 2 < pages && standard <= 2) {
+            return standard == 1 ? Quality.ONE_STANDARD : Quality.TWO_STANDARD;
+        }
+        return Quality.MIXED;
     }
 
     // Older readers skip this reserved header line. Legacy files contain just "1".

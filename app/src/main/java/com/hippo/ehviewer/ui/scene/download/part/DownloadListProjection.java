@@ -7,6 +7,7 @@ import com.hippo.ehviewer.client.EhConfig;
 import com.hippo.ehviewer.client.EhUtils;
 import com.hippo.ehviewer.dao.DownloadInfo;
 import com.hippo.ehviewer.download.DownloadTags;
+import com.hippo.ehviewer.download.DownloadSizeCheck;
 import com.hippo.ehviewer.gallery.A7ZipArchive;
 import com.hippo.ehviewer.spider.SpiderDen;
 import com.hippo.ehviewer.spider.SpiderInfo;
@@ -23,6 +24,51 @@ import java.util.Random;
 
 /** Current download-page conditions. Always projects a fresh manager snapshot. */
 public final class DownloadListProjection {
+    public enum Quality {
+        ALL(R.id.quality_all, R.string.download_status_all),
+        ORIGINAL(R.id.quality_original, R.string.download_quality_original),
+        LIKELY_ORIGINAL(R.id.quality_likely_original, R.string.download_quality_likely_original),
+        STANDARD(R.id.quality_standard, R.string.download_quality_standard),
+        MIXED(R.id.quality_mixed, R.string.download_quality_mixed),
+        MISMATCH(R.id.quality_mismatch, R.string.download_quality_size_mismatch),
+        UNKNOWN(R.id.quality_unknown, R.string.download_quality_unknown);
+
+        public final int id, label;
+
+        Quality(int id, int label) {
+            this.id = id;
+            this.label = label;
+        }
+
+        public static Quality from(DownloadInfo info, SpiderInfo.Quality fallback) {
+            if (info.archiveUri != null && !info.archiveUri.isEmpty()) return UNKNOWN;
+            SpiderInfo.Quality source = info.downloadQuality != null ? info.downloadQuality : fallback;
+            if (source == SpiderInfo.Quality.ORIGINAL || source == SpiderInfo.Quality.ONE_STANDARD
+                    || source == SpiderInfo.Quality.TWO_STANDARD) return ORIGINAL;
+            if (source == SpiderInfo.Quality.STANDARD) return STANDARD;
+            if (source == SpiderInfo.Quality.MIXED) return MIXED;
+            if (info.state != DownloadInfo.STATE_FINISH) return UNKNOWN;
+            double ratio = info.downloadSizeRatio;
+            if (ratio >= 0.96 && ratio <= 1.04) return ORIGINAL;
+            switch (DownloadSizeCheck.compare(ratio)) {
+                case SMALLER: return STANDARD;
+                case CLOSE: return LIKELY_ORIGINAL;
+                case LARGER: return MISMATCH;
+                default: return UNKNOWN;
+            }
+        }
+
+        public boolean hasWarning(DownloadInfo info) {
+            if (info.state != DownloadInfo.STATE_FINISH || (this != ORIGINAL && this != STANDARD && this != MIXED)) return false;
+            DownloadSizeCheck.Result size = DownloadSizeCheck.compare(info.downloadSizeRatio);
+            return size == DownloadSizeCheck.Result.LARGER || (this == ORIGINAL && size == DownloadSizeCheck.Result.SMALLER);
+        }
+    }
+
+    private Quality quality = Quality.ALL;
+    public boolean hasQualityFilter() { return quality != Quality.ALL; }
+    public int qualityId() { return quality.id; }
+
     private int state = -1;
     private int category = EhUtils.ALL_CATEGORY;
     private boolean localOnly;
@@ -31,6 +77,12 @@ public final class DownloadListProjection {
     private final Random random = new Random();
 
     public void select(int id) {
+        for (Quality option : Quality.values()) {
+            if (option.id == id) {
+                quality = option;
+                return;
+            }
+        }
         if (id == R.id.all) state = -1;
         else if (id == R.id.download_done) state = DownloadInfo.STATE_FINISH;
         else if (id == R.id.not_started) state = DownloadInfo.STATE_NONE;
@@ -61,6 +113,10 @@ public final class DownloadListProjection {
         List<DownloadInfo> result = new ArrayList<>();
         for (DownloadInfo info : source) {
             if (state != -1 && info.state != state) continue;
+            if (hasQualityFilter()) {
+                Quality actual = Quality.from(info, null);
+                if (actual != quality && !(quality == Quality.MISMATCH && actual.hasWarning(info))) continue;
+            }
             if (category != EhUtils.ALL_CATEGORY && info.category != category) continue;
             if (localOnly && (info.archiveUri == null || info.archiveUri.isEmpty())) continue;
             if (query != null && !query.isEmpty() && !EhUtils.judgeSuitableTitle(info, query)

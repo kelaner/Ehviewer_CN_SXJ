@@ -953,11 +953,13 @@
     <string name="image_browsing_unknown">图片浏览额度：暂不可用</string>
     <string name="image_funds_balance">资金：%1$,d+ GP / %2$,d C</string>
     <string name="download_quality_original">原图</string>
+    <string name="download_filter_by_quality">按画质筛选</string>
+    <string name="download_quality_one_standard">原图（1 张非原图）</string>
+    <string name="download_quality_two_standard">原图（2 张非原图）</string>
     <string name="download_quality_standard">非原图</string>
     <string name="download_quality_mixed">混合</string>
     <string name="download_quality_unknown">画质未知</string>
     <string name="download_quality_likely_original">疑似原图</string>
-    <string name="download_quality_likely_standard">疑似非原图</string>
     <string name="download_quality_size_mismatch">大小异常</string>
     <string name="drawer_browsing_quota">浏览额度：%1$s</string>
     <string name="drawer_ip_normal">IP 正常</string>

@@ -30,6 +30,17 @@ import org.junit.Test;
  * pToken line tolerance (the 2.0.2.4 regression) is covered via {@link SpiderInfo#tryParsePTokenLine}.
  */
 public class SpiderInfoTest {
+    @Test public void toleratesAtMostTwoExceptionsWithAnOriginalMajority() {
+        SpiderInfo info = new SpiderInfo();
+        info.pages = 10;
+        info.readSources("q:OOOOOOOOOS");
+        assertEquals(SpiderInfo.Quality.ONE_STANDARD, info.getQuality());
+        info.recordSource(1, false);
+        assertEquals(SpiderInfo.Quality.TWO_STANDARD, info.getQuality());
+        info.recordSource(2, false);
+        assertEquals(SpiderInfo.Quality.MIXED, info.getQuality());
+    }
+
     @Test
     public void qualitySurvivesResumeAndPageReplacement() {
         SpiderInfo info = new SpiderInfo();

@@ -117,6 +117,8 @@ public class GalleryInfo implements Parcelable {
     @Nullable
     public String[] simpleTags;
     public int pages;
+    // Local page bytes divided by the gallery size at the last metadata refresh. Zero means unavailable.
+    public double downloadSizeRatio;
 
     public int thumbWidth;
     public int thumbHeight;

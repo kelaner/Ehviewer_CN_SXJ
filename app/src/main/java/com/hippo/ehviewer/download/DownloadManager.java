@@ -323,6 +323,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
             mCurrentSpider = spider;
             spider.addOnSpiderListener(this);
             info.state = DownloadInfo.STATE_DOWNLOAD;
+            info.downloadSizeRatio = 0;
             info.speed = -1;
             info.remaining = -1;
             info.total = -1;

@@ -956,6 +956,12 @@
     <string name="download_quality_standard">非原图</string>
     <string name="download_quality_mixed">混合</string>
     <string name="download_quality_unknown">画质未知</string>
+    <string name="download_quality_likely_original">疑似原图</string>
+    <string name="download_quality_likely_standard">疑似非原图</string>
+    <string name="download_quality_size_mismatch">大小异常</string>
+    <string name="drawer_browsing_quota">浏览额度：%1$s</string>
+    <string name="drawer_ip_normal">IP 正常</string>
+    <string name="drawer_ip_restricted">IP 受限</string>
     <string name="image_funds_unavailable">资金：暂不可用</string>
     <string name="image_quota_ip_normal">IP 配额：正常</string>
     <string name="image_quota_ip_restricted">IP 配额：受限</string>

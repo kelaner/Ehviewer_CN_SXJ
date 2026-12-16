@@ -116,7 +116,7 @@
             android:minWidth="0dp"
             android:minHeight="48dp"
             android:paddingHorizontal="24dp"
-            android:maxLines="3"
+            android:maxLines="2"
             android:text="…"
             app:autoSizeTextType="uniform"
             app:autoSizeMinTextSize="9sp"

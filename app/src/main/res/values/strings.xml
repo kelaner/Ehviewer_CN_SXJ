@@ -1047,6 +1047,12 @@
     <string name="download_quality_standard">Non-original</string>
     <string name="download_quality_mixed">Mixed</string>
     <string name="download_quality_unknown">Unknown quality</string>
+    <string name="download_quality_likely_original">Likely original</string>
+    <string name="download_quality_likely_standard">Likely resampled</string>
+    <string name="download_quality_size_mismatch">Size mismatch</string>
+    <string name="drawer_browsing_quota">Image views: %1$s</string>
+    <string name="drawer_ip_normal">IP normal</string>
+    <string name="drawer_ip_restricted">IP restricted</string>
     <string name="image_funds_unavailable">Funds: unavailable</string>
     <string name="image_quota_ip_normal">IP quota: normal</string>
     <string name="image_quota_ip_restricted">IP quota: restricted</string>

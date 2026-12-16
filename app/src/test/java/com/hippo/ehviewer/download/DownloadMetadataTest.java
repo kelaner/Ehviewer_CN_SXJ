@@ -16,6 +16,10 @@ import org.greenrobot.greendao.database.StandardDatabase;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.Rule;
+import org.junit.rules.TemporaryFolder;
+import com.hippo.unifile.UniFile;
+import java.io.RandomAccessFile;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
@@ -27,6 +31,31 @@ import java.util.Arrays;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28, application = Application.class)
 public class DownloadMetadataTest {
+    @Rule public TemporaryFolder folder = new TemporaryFolder();
+
+    @Test public void sizeToleranceIncludesBothBoundaries() {
+        assertEquals(DownloadSizeCheck.Result.UNKNOWN, DownloadSizeCheck.compare(0));
+        assertEquals(DownloadSizeCheck.Result.SMALLER, DownloadSizeCheck.compare(0.79));
+        assertEquals(DownloadSizeCheck.Result.CLOSE, DownloadSizeCheck.compare(0.8));
+        assertEquals(DownloadSizeCheck.Result.CLOSE, DownloadSizeCheck.compare(1.2));
+        assertEquals(DownloadSizeCheck.Result.LARGER, DownloadSizeCheck.compare(1.21));
+    }
+
+    @Test public void comparesOnlyCompleteNumberedImages() throws Exception {
+        UniFile directory = UniFile.fromFile(folder.getRoot());
+        try (RandomAccessFile image = new RandomAccessFile(folder.newFile("00000001.jpg"), "rw")) {
+            image.setLength(512);
+        }
+        try (RandomAccessFile cover = new RandomAccessFile(folder.newFile(".thumb"), "rw")) {
+            cover.setLength(5000);
+        }
+        assertEquals(0.5, DownloadSizeCheck.ratio(directory, 1, "1 KiB"), 0.0001);
+        assertEquals(0.512, DownloadSizeCheck.ratio(directory, 1, "0.001 MB"), 0.0001);
+        assertEquals(0, DownloadSizeCheck.ratio(directory, 2, "1 KiB"), 0);
+        assertEquals(0, DownloadSizeCheck.ratio(directory, 1, "unknown"), 0);
+        folder.newFile("00000001.png");
+        assertEquals(0, DownloadSizeCheck.ratio(directory, 1, "1 KiB"), 0);
+    }
     private StandardDatabase database;
     private DaoSession session;
     private Field sessionField;
@@ -95,6 +124,7 @@ public class DownloadMetadataTest {
     public void refreshSurvivesReloadAndPreservesDownloadProgress() throws Exception {
         DownloadInfo info = download();
         GalleryDetail detail = detail();
+        detail.downloadSizeRatio = 0.56;
         EhDB.updateDownloadMetadata(info, detail);
         assertEquals(35, info.pages);
         assertEquals(20, info.total);
@@ -109,6 +139,7 @@ public class DownloadMetadataTest {
         sessionField.set(null, reopened);
         assertEquals(detail.title, reopened.getDownloadsDao().load(42L).title);
         DownloadInfo restored = EhDB.getAllDownloadInfo().get(0);
+        assertEquals(0.56, restored.downloadSizeRatio, 0.0001);
         assertEquals(detail.title, restored.title);
         assertEquals(detail.titleJpn, restored.titleJpn);
         assertEquals(detail.thumb, restored.thumb);

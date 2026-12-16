@@ -47,6 +47,7 @@ import com.hippo.ehviewer.EhDB
 import com.hippo.ehviewer.R
 import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.download.DownloadCover
+import com.hippo.ehviewer.download.DownloadSizeCheck
 import com.hippo.ehviewer.client.EhUtils.getCategory
 import com.hippo.ehviewer.client.EhUtils.getCategoryColor
 import com.hippo.ehviewer.client.EhUtils.getSuitableTitle
@@ -241,13 +242,27 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
             }
 
             val spiderInfo = mCallback.spiderInfoMap!![info.gid]
-            val quality = when (info.downloadQuality ?: spiderInfo?.quality) {
+            val ratio = if (!localImport && info.state == DownloadInfo.STATE_FINISH) info.downloadSizeRatio else 0.0
+            val comparison = DownloadSizeCheck.compare(ratio)
+            val source = info.downloadQuality ?: spiderInfo?.quality ?: SpiderInfo.Quality.UNKNOWN
+            val quality = when (source) {
                 SpiderInfo.Quality.ORIGINAL -> R.string.download_quality_original
                 SpiderInfo.Quality.STANDARD -> R.string.download_quality_standard
                 SpiderInfo.Quality.MIXED -> R.string.download_quality_mixed
-                else -> R.string.download_quality_unknown
+                SpiderInfo.Quality.UNKNOWN -> when (comparison) {
+                    DownloadSizeCheck.Result.SMALLER -> R.string.download_quality_likely_standard
+                    DownloadSizeCheck.Result.CLOSE -> R.string.download_quality_likely_original
+                    DownloadSizeCheck.Result.LARGER -> R.string.download_quality_size_mismatch
+                    else -> R.string.download_quality_unknown
+                }
+            }
+            val warning = when (comparison) {
+                DownloadSizeCheck.Result.SMALLER -> source == SpiderInfo.Quality.ORIGINAL
+                DownloadSizeCheck.Result.LARGER -> source != SpiderInfo.Quality.UNKNOWN
+                else -> false
             }
             holder.uploader.text = listOfNotNull(mScene.getString(quality),
+                if (warning) mScene.getString(R.string.download_quality_size_mismatch) else null,
                 info.uploader?.takeIf { it.isNotBlank() }).joinToString(" · ")
 
             if (spiderInfo != null) {

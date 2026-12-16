@@ -210,7 +210,15 @@ class LimitsCountView : FrameLayout {
     }
 
     private fun bindSummary() {
-        val quota = homeDetail?.getImageLimits(context) ?: resources.getString(R.string.image_browsing_unknown)
+        val detail = homeDetail
+        val value = when {
+            detail == null -> "—"
+            detail.used >= 0 && detail.total >= 0 -> "${detail.used}/${detail.total}"
+            detail.isIpBased -> resources.getString(if (detail.isIpRestricted)
+                R.string.drawer_ip_restricted else R.string.drawer_ip_normal)
+            else -> "—"
+        }
+        val quota = resources.getString(R.string.drawer_browsing_quota, value)
         limitsCount?.text = "$fundsText\n$quota"
     }
 

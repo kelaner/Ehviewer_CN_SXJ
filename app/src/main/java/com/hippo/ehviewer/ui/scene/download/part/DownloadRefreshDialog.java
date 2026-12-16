@@ -19,6 +19,7 @@ import com.hippo.ehviewer.client.EhUrl;
 import com.hippo.ehviewer.client.data.GalleryDetail;
 import com.hippo.ehviewer.dao.DownloadInfo;
 import com.hippo.ehviewer.download.DownloadCover;
+import com.hippo.ehviewer.download.DownloadSizeCheck;
 import com.hippo.ehviewer.spider.SpiderDen;
 import com.hippo.unifile.UniFile;
 
@@ -174,8 +175,18 @@ public final class DownloadRefreshDialog {
                 }
             }
             DownloadCover.validate(context, temporary);
+            if (info.state == DownloadInfo.STATE_FINISH && !stopped) {
+                try {
+                    detail.downloadSizeRatio = DownloadSizeCheck.ratio(
+                            SpiderDen.getGalleryDownloadDir(info), detail.pages, detail.size);
+                } catch (RuntimeException unavailable) {
+                    // Storage providers can lose access during a refresh. Keep the metadata update usable.
+                    detail.downloadSizeRatio = 0;
+                }
+            }
             synchronized (this) {
                 if (stopped) return;
+                if (info.state != DownloadInfo.STATE_FINISH) detail.downloadSizeRatio = 0;
                 DownloadCover.replace(context, info, temporary, () -> EhDB.updateDownloadMetadata(info, detail));
                 committed = true;
             }

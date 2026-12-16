@@ -35,6 +35,7 @@ public final class DownloadMetadata {
         target.rated = source.rated;
         target.simpleTags = source.simpleTags == null ? null : source.simpleTags.clone();
         if (source.pages > 0) target.pages = source.pages;
+        target.downloadSizeRatio = source.downloadSizeRatio;
         target.thumbWidth = source.thumbWidth;
         target.thumbHeight = source.thumbHeight;
         target.spanSize = source.spanSize;

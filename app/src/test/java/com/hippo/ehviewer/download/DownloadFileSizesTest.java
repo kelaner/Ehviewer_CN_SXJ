@@ -1,10 +1,13 @@
 package com.hippo.ehviewer.download;
 
 import android.app.Application;
+import android.os.Looper;
+import android.widget.TextView;
 import com.hippo.ehviewer.R;
 import com.hippo.ehviewer.client.data.GalleryInfo;
 import com.hippo.ehviewer.dao.DownloadInfo;
 import com.hippo.ehviewer.spider.SpiderDen;
+import com.hippo.ehviewer.ui.scene.download.part.DownloadAdapter;
 import com.hippo.ehviewer.ui.scene.download.part.DownloadListProjection;
 import com.hippo.unifile.UniFile;
 import org.junit.Rule;
@@ -16,6 +19,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.annotation.LooperMode;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -23,7 +27,10 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.assertEquals;
+import static org.robolectric.Shadows.shadowOf;
 
 /** Public sorting results after reading actual persisted download directories. */
 @RunWith(RobolectricTestRunner.class)
@@ -45,7 +52,7 @@ public class DownloadFileSizesTest {
         org.junit.Assert.assertTrue(nested.mkdir());
         Files.write(new File(nested, "00000002.jpg").toPath(), new byte[13]);
         List<DownloadInfo> source = Arrays.asList(unknown, large, small);
-        DownloadListProjection.loadFileSizes(source);
+        DownloadListProjection.loadFileSizes(RuntimeEnvironment.getApplication(), source);
         assertEquals(7, small.fileSize);
         assertEquals(24, large.fileSize);
         assertEquals(-1, unknown.fileSize);
@@ -55,6 +62,40 @@ public class DownloadFileSizesTest {
         projection.select(R.id.sort_by_file_size_desc);
         assertEquals(Arrays.asList(large, small, unknown), projection.apply(null, source, null));
         assertEquals(Arrays.asList(unknown, large, small), source);
+    }
+
+    @Test @LooperMode(LooperMode.Mode.PAUSED)
+    public void recycledRowIgnoresPendingSizeAndRebindShowsCompletedSize() throws Exception {
+        DownloadInfo info = download(88);
+        Files.write(new File(directory(info), "page.jpg").toPath(), new byte[2048]);
+        TextView size = new TextView(RuntimeEnvironment.getApplication());
+        DownloadAdapter.bindFileSize(size, info);
+        ((Future<?>) size.getTag()).get(5, TimeUnit.SECONDS);
+        DownloadAdapter.bindFileSize(size, new DownloadInfo(89));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(TextView.GONE, size.getVisibility());
+        assertEquals(0, size.length());
+        DownloadAdapter.bindFileSize(size, info);
+        ((Future<?>) size.getTag()).get(5, TimeUnit.SECONDS);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(TextView.VISIBLE, size.getVisibility());
+        assertEquals("2.0 KiB", size.getText().toString());
+        assertEquals(2048, info.fileSize);
+    }
+
+    @Test public void importedArchiveUsesItsOwnLength() throws Exception {
+        DownloadInfo info = download(42);
+        File archive = temporary.newFile("book.zip");
+        Files.write(archive.toPath(), new byte[1234]);
+        info.archiveUri = "content://test.documents/book.zip";
+        com.hippo.unifile.UriHandler handler = (context, uri) ->
+                info.archiveUri.equals(uri.toString()) ? UniFile.fromFile(archive) : null;
+        UniFile.addUriHandler(handler);
+        try {
+            assertEquals(1234, DownloadListProjection.readFileSize(RuntimeEnvironment.getApplication(), info));
+        } finally {
+            UniFile.removeUriHandler(handler);
+        }
     }
 
     @Test public void restartRestoresPagesForAllEntriesBeforeSorting() throws Exception {

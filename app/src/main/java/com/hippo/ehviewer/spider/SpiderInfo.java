@@ -87,6 +87,10 @@ public class SpiderInfo {
         sources[index] = original ? 'O' : 'S';
     }
 
+    public synchronized boolean isOriginal(int index) {
+        return sources != null && sources.length == pages && index >= 0 && index < pages && sources[index] == 'O';
+    }
+
     public synchronized Quality getQuality() {
         if (sources == null || sources.length != pages) return Quality.UNKNOWN;
         int standard = 0;

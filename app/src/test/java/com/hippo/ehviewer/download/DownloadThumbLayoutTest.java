@@ -10,12 +10,15 @@ import android.graphics.Outline;
 import android.graphics.drawable.BitmapDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.cardview.widget.CardView;
 
 import com.hippo.conaco.Conaco;
 import com.hippo.ehviewer.EhApplication;
 import com.hippo.ehviewer.R;
+import com.hippo.ehviewer.dao.DownloadInfo;
+import com.hippo.ehviewer.ui.scene.download.part.DownloadAdapter;
 import com.hippo.ehviewer.widget.TileThumb;
 import com.hippo.lib.image.Image;
 
@@ -37,6 +40,40 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 28, manifest = Config.NONE, application = Application.class,
         shadows = DownloadThumbLayoutTest.NoImageLoader.class)
 public class DownloadThumbLayoutTest {
+    @Test public void onlyCompletedRowsShowSizeToTheRightOfTheStars() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class);
+        Activity activity = controller.get();
+        activity.setTheme(com.google.android.material.R.style.Theme_MaterialComponents_Light_NoActionBar);
+        controller.setup();
+        try {
+            View row = LayoutInflater.from(activity).inflate(R.layout.item_download, null);
+            View stars = row.findViewById(R.id.rating);
+            TextView size = row.findViewById(R.id.download_file_size);
+            assertEquals(View.GONE, size.getVisibility());
+            DownloadInfo info = new DownloadInfo(1);
+            info.fileSize = 1572864;
+            info.state = DownloadInfo.STATE_FINISH;
+            DownloadAdapter.bindFileSize(size, info);
+            assertEquals(View.VISIBLE, size.getVisibility());
+            assertEquals("1.5 MiB", size.getText().toString());
+            View group = (View) stars.getParent();
+            group.measure(0, 0);
+            group.layout(0, 0, group.getMeasuredWidth(), group.getMeasuredHeight());
+            assertTrue(size.getLeft() > stars.getRight());
+            for (int state : new int[]{DownloadInfo.STATE_NONE, DownloadInfo.STATE_WAIT,
+                    DownloadInfo.STATE_DOWNLOAD, DownloadInfo.STATE_FAILED}) {
+                info.state = state;
+                DownloadAdapter.bindFileSize(size, info);
+                assertEquals(View.GONE, size.getVisibility());
+                assertEquals(0, size.length());
+                group.measure(0, 0);
+                assertEquals(stars.getMeasuredWidth(), group.getMeasuredWidth());
+            }
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
     @Test public void loadedCoverControlsHeightAndCardClipsToSmallRoundedOutline() {
         ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class);
         Activity activity = controller.get();

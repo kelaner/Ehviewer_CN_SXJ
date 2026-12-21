@@ -183,9 +183,10 @@ public class DownloadsScene extends ToolbarScene
         updateForLabel();
         if (id == R.id.sort_by_file_size_asc || id == R.id.sort_by_file_size_desc) {
             if (mDownloadManager == null) return;
+            Context context = getEHContext();
             List<DownloadInfo> snapshot = new ArrayList<>(mDownloadManager.getAllDownloadInfoList());
             com.hippo.util.IoThreadPoolExecutor.Companion.getInstance().execute(() -> {
-                DownloadListProjection.loadFileSizes(snapshot);
+                DownloadListProjection.loadFileSizes(context, snapshot);
                 runOnUiThread(() -> {
                     if (mAdapter != null) updateForLabel();
                 });
@@ -559,6 +560,7 @@ public class DownloadsScene extends ToolbarScene
             // Original-tag backfill does not change covers or an unfiltered download list.
             // Rebinding every visible item here repeatedly cancels in-flight cover reads.
             if ((!"custom".equals(mGrouping) && !"@all".equals(mGroupSelection))
+                    || mProjection.hasLanguageFilter()
                     || (searchKey != null && !searchKey.isEmpty())) updateForLabel();
             if (downloadLabelDraw != null) downloadLabelDraw.updateDownloadLabels();
         });
@@ -813,6 +815,7 @@ public class DownloadsScene extends ToolbarScene
     public void onMenuCreated(android.view.Menu menu) {
         super.onMenuCreated(menu);
         menu.findItem(mProjection.qualityId()).setChecked(true);
+        menu.findItem(mProjection.languageId()).setChecked(true);
     }
 
     @SuppressLint("NonConstantResourceId")
@@ -825,6 +828,11 @@ public class DownloadsScene extends ToolbarScene
         }
 
         int id = item.getItemId();
+        if (item.getGroupId() == R.id.download_language_group) {
+            item.setChecked(true);
+            mSearchController.gotoFilterAndSort(id);
+            return true;
+        }
         for (DownloadListProjection.Quality quality : DownloadListProjection.Quality.values()) {
             if (quality.id == id) {
                 item.setChecked(true);

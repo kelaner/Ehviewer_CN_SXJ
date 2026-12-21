@@ -17,6 +17,7 @@
 package com.hippo.ehviewer.download;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -27,9 +28,13 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 
 import com.hippo.ehviewer.Analytics;
 import com.hippo.ehviewer.EhDB;
+import com.hippo.ehviewer.EhApplication;
+import com.hippo.ehviewer.R;
+import com.hippo.ehviewer.client.EhUtils;
 import com.hippo.ehviewer.Settings;
 import com.hippo.ehviewer.client.data.GalleryInfo;
 import com.hippo.ehviewer.dao.DownloadInfo;
@@ -92,6 +97,73 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
     private DownloadInfo mCurrentTask;
     @Nullable
     private SpiderQueen mCurrentSpider;
+    private DownloadCostGuard pendingCost;
+    private final Map<DownloadInfo, String> downloadErrors = new java.util.WeakHashMap<>();
+
+    public String getDownloadError(DownloadInfo info) {
+        return downloadErrors.get(info);
+    }
+
+    public void pauseForOriginalError(DownloadCostGuard guard, String reason) {
+        if (mCurrentSpider == null || mCurrentSpider.getCostGuard() != guard) return;
+        downloadErrors.put(mCurrentTask, reason);
+        android.widget.Toast.makeText(mContext, reason, android.widget.Toast.LENGTH_LONG).show();
+        stopCurrentDownload();
+    }
+    private AlertDialog costDialog;
+
+    public boolean isWaitingForCost() { return pendingCost != null; }
+
+    public void requestCostConfirmation(DownloadCostGuard guard) {
+        if (mCurrentSpider == null || mCurrentSpider.getCostGuard() != guard) {
+            guard.cancel();
+            return;
+        }
+        pendingCost = guard;
+        mSpeedReminder.stop();
+        if (mDownloadListener != null) mDownloadListener.onDownload(mCurrentTask);
+        Activity activity = EhApplication.getInstance().getTopActivity();
+        if (activity != null && activity.hasWindowFocus()) showCostDialog(activity);
+    }
+
+    public void showCostDialog(Activity activity) {
+        DownloadCostGuard guard = pendingCost;
+        if (guard == null || costDialog != null || activity.isFinishing() || activity.isDestroyed()) return;
+        String reason;
+        if (guard.quote != null) {
+            reason = activity.getString(R.string.download_cost_quote, guard.quote);
+        } else if (guard.before != null) {
+            reason = activity.getString(R.string.download_cost_change,
+                    guard.before[0], guard.after[0], guard.before[1], guard.after[1]);
+        } else {
+            reason = activity.getString(R.string.download_cost_unknown);
+        }
+        costDialog = new AlertDialog.Builder(activity)
+                .setTitle(R.string.download_cost_title)
+                .setMessage(activity.getString(R.string.download_cost_prompt,
+                        EhUtils.getSuitableTitle(mCurrentTask), reason))
+                .setCancelable(false)
+                .setNegativeButton(R.string.archiver_download_pause, (dialog, which) -> {
+                    if (pendingCost == guard) stopCurrentDownload();
+                })
+                .setPositiveButton(R.string.settings_download_continue, (dialog, which) -> {
+                    if (pendingCost != guard) return;
+                    clearCostDialog();
+                    mSpeedReminder.start();
+                    guard.approve();
+                    if (mDownloadListener != null) mDownloadListener.onDownload(mCurrentTask);
+                }).show();
+    }
+
+    public void dismissCostDialog() {
+        if (costDialog != null) costDialog.dismiss();
+        costDialog = null;
+    }
+
+    private void clearCostDialog() {
+        pendingCost = null;
+        dismissCostDialog();
+    }
 
     private final ConcurrentPool<NotifyTask> mNotifyTaskPool = new ConcurrentPool<>(5);
 
@@ -320,9 +392,11 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
             DownloadInfo info = mWaitList.removeFirst();
             SpiderQueen spider = SpiderQueen.obtainSpiderQueen(mContext, info, SpiderQueen.MODE_DOWNLOAD);
             mCurrentTask = info;
+            downloadErrors.remove(info);
             mCurrentSpider = spider;
             spider.addOnSpiderListener(this);
             info.state = DownloadInfo.STATE_DOWNLOAD;
+            info.fileSize = -1;
             info.downloadSizeRatio = 0;
             info.speed = -1;
             info.remaining = -1;
@@ -727,6 +801,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
             // Remove all list and map
             mAllInfoList.remove(info);
             mAllInfoMap.remove(info.gid);
+            SpiderQueen.setUpgrading(info.gid, false);
 
             // Remove label list
             LinkedList<DownloadInfo> list = getInfoListForLabel(info.label);
@@ -763,6 +838,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
             // Remove from all info map
             mAllInfoList.remove(info);
             mAllInfoMap.remove(info.gid);
+            SpiderQueen.setUpgrading(info.gid, false);
 
             // Remove from label list
             LinkedList<DownloadInfo> list = getInfoListForLabel(info.label);
@@ -865,6 +941,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
     // Update in DB
     // Update mDownloadListener
     private DownloadInfo stopCurrentDownloadInternal() {
+        clearCostDialog();
         DownloadInfo info = mCurrentTask;
         SpiderQueen spider = mCurrentSpider;
         // Release spider
@@ -1156,7 +1233,6 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
         private long mContentLength;
         private long mReceivedSize;
         private int mBytesRead;
-        @SuppressWarnings("unused")
         private String mError;
         private int mFinished;
         private int mDownloaded;
@@ -1257,6 +1333,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
                 case TYPE_ON_PAGE_FAILURE: {
                     mSpeedReminder.onDone(mIndex);
                     DownloadInfo info = mCurrentTask;
+                    if (info != null && mError != null) downloadErrors.put(info, mError);
                     if (info == null) {
                         Log.e(TAG, "Current task is null, but it should not be");
                     } else {
@@ -1274,6 +1351,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
                 }
                 case TYPE_ON_FINISH: {
                     mSpeedReminder.onFinish();
+                    clearCostDialog();
                     // Download done
                     DownloadInfo info = mCurrentTask;
                     mCurrentTask = null;
@@ -1298,6 +1376,8 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
                     info.total = mTotal;
                     info.legacy = mTotal - mFinished;
                     if (info.legacy == 0) {
+                        info.fileSize = -1;
+                        SpiderQueen.setUpgrading(info.gid, false);
                         info.state = DownloadInfo.STATE_FINISH;
                     } else {
                         info.state = DownloadInfo.STATE_FAILED;

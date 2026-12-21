@@ -5,6 +5,7 @@ import android.net.Uri;
 import com.hippo.ehviewer.R;
 import com.hippo.ehviewer.client.EhConfig;
 import com.hippo.ehviewer.client.EhUtils;
+import com.hippo.ehviewer.client.data.GalleryInfo;
 import com.hippo.ehviewer.dao.DownloadInfo;
 import com.hippo.ehviewer.download.DownloadTags;
 import com.hippo.ehviewer.download.DownloadSizeCheck;
@@ -24,6 +25,73 @@ import java.util.Random;
 
 /** Current download-page conditions. Always projects a fresh manager snapshot. */
 public final class DownloadListProjection {
+    private enum Language {
+        ALL(R.id.language_all, ""),
+        CHINESE(R.id.language_chinese, GalleryInfo.S_LANG_ZH),
+        JAPANESE(R.id.language_japanese, GalleryInfo.S_LANG_JA),
+        ENGLISH(R.id.language_english, GalleryInfo.S_LANG_EN),
+        KOREAN(R.id.language_korean, GalleryInfo.S_LANG_KO),
+        DUTCH(R.id.language_dutch, GalleryInfo.S_LANG_NL),
+        FRENCH(R.id.language_french, GalleryInfo.S_LANG_FR),
+        GERMAN(R.id.language_german, GalleryInfo.S_LANG_DE),
+        HUNGARIAN(R.id.language_hungarian, GalleryInfo.S_LANG_HU),
+        ITALIAN(R.id.language_italian, GalleryInfo.S_LANG_IT),
+        POLISH(R.id.language_polish, GalleryInfo.S_LANG_PL),
+        PORTUGUESE(R.id.language_portuguese, GalleryInfo.S_LANG_PT),
+        RUSSIAN(R.id.language_russian, GalleryInfo.S_LANG_RU),
+        SPANISH(R.id.language_spanish, GalleryInfo.S_LANG_ES),
+        THAI(R.id.language_thai, GalleryInfo.S_LANG_TH),
+        VIETNAMESE(R.id.language_vietnamese, GalleryInfo.S_LANG_VI),
+        OTHER(R.id.language_other, ""),
+        UNKNOWN(R.id.language_unknown, "");
+
+        final int id;
+        final String code;
+
+        Language(int id, String code) {
+            this.id = id;
+            this.code = code;
+        }
+
+        private static final Language[] OPTIONS = values();
+
+        static Language parse(String value) {
+            if (value == null || value.trim().isEmpty()) return UNKNOWN;
+            String name = value.trim();
+            for (Language option : OPTIONS) {
+                if (!option.code.isEmpty() && (option.code.equalsIgnoreCase(name)
+                        || option.name().equalsIgnoreCase(name))) return option;
+            }
+            if ("translated".equalsIgnoreCase(name) || "rewrite".equalsIgnoreCase(name)
+                    || "unknown".equalsIgnoreCase(name) || "n/a".equalsIgnoreCase(name)) return UNKNOWN;
+            return OTHER;
+        }
+
+        static Language from(Context context, DownloadInfo info) {
+            Language result = parse(info.simpleLanguage);
+            if (result != UNKNOWN) return result;
+            if (info.simpleTags != null) {
+                for (String tag : info.simpleTags) {
+                    if (tag == null || !tag.startsWith("language:")) continue;
+                    result = parse(tag.substring("language:".length()));
+                    if (result != UNKNOWN) return result;
+                }
+            }
+            if (context != null) {
+                for (DownloadTags.Tag tag : DownloadTags.getRawTags(info.gid)) {
+                    if (!"language".equals(tag.namespace)) continue;
+                    result = parse(tag.raw);
+                    if (result != UNKNOWN) return result;
+                }
+            }
+            return UNKNOWN;
+        }
+    }
+
+    private Language language = Language.ALL;
+    public boolean hasLanguageFilter() { return language != Language.ALL; }
+    public int languageId() { return language.id; }
+
     public enum Quality {
         ALL(R.id.quality_all, R.string.download_status_all),
         ORIGINAL(R.id.quality_original, R.string.download_quality_original),
@@ -77,6 +145,12 @@ public final class DownloadListProjection {
     private final Random random = new Random();
 
     public void select(int id) {
+        for (Language option : Language.OPTIONS) {
+            if (option.id == id) {
+                language = option;
+                return;
+            }
+        }
         for (Quality option : Quality.values()) {
             if (option.id == id) {
                 quality = option;
@@ -119,6 +193,7 @@ public final class DownloadListProjection {
             }
             if (category != EhUtils.ALL_CATEGORY && info.category != category) continue;
             if (localOnly && (info.archiveUri == null || info.archiveUri.isEmpty())) continue;
+            if (hasLanguageFilter() && Language.from(context, info) != language) continue;
             if (query != null && !query.isEmpty() && !EhUtils.judgeSuitableTitle(info, query)
                     && !matchesTags(context, info, query)) continue;
             result.add(info);
@@ -217,15 +292,25 @@ public final class DownloadListProjection {
         return true;
     }
 
-    public static void loadFileSizes(List<DownloadInfo> source) {
+    public static void loadFileSizes(Context context, List<DownloadInfo> source) {
         for (DownloadInfo info : source) {
             if (info.fileSize >= 0) continue;
-            try {
-                UniFile directory = SpiderDen.getGalleryDownloadDir(info);
-                if (directory != null && directory.isDirectory()) info.fileSize = folderSize(directory);
-            } catch (Exception ignored) {
-                // Unavailable storage keeps the existing unknown-size value.
+            info.fileSize = readFileSize(context, info);
+        }
+    }
+
+    /** Storage access can be slow on SAF. Call only from an I/O worker. */
+    public static long readFileSize(Context context, DownloadInfo info) {
+        try {
+            if (info.archiveUri != null && !info.archiveUri.isEmpty()
+                    && !DownloadAlbumImporter.Companion.isLocalAlbum(info)) {
+                UniFile archive = UniFile.fromUri(context, Uri.parse(info.archiveUri));
+                return archive == null ? -1 : archive.length();
             }
+            UniFile directory = SpiderDen.getExistingGalleryDownloadDir(info);
+            return directory != null && directory.isDirectory() ? folderSize(directory) : -1;
+        } catch (Exception ignored) {
+            return -1;
         }
     }
 

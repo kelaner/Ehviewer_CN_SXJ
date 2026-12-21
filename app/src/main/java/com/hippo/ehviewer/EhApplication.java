@@ -593,6 +593,11 @@ public class EhApplication extends RecordingApplication {
         return application.mSpiderInfoCache;
     }
 
+    @Nullable
+    public DownloadManager peekDownloadManager() {
+        return mDownloadManager;
+    }
+
     @NonNull
     public static DownloadManager getDownloadManager() {
         return getDownloadManager(instance);

@@ -30,6 +30,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.hippo.content.ContextLocalWrapper;
 import com.hippo.ehviewer.EhApplication;
 import com.hippo.ehviewer.Settings;
+import com.hippo.ehviewer.download.DownloadManager;
 import java.util.Locale;
 
 public abstract class EhActivity extends AppCompatActivity {
@@ -64,6 +65,20 @@ public abstract class EhActivity extends AppCompatActivity {
         }else{
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        DownloadManager manager = EhApplication.getInstance().peekDownloadManager();
+        if (hasFocus && manager != null) manager.showCostDialog(this);
+    }
+
+    @Override
+    protected void onPause() {
+        DownloadManager manager = EhApplication.getInstance().peekDownloadManager();
+        if (manager != null) manager.dismissCostDialog();
+        super.onPause();
     }
 
     @Override

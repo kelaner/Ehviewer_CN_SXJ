@@ -17,6 +17,7 @@
 package com.hippo.ehviewer.client.parser;
 
 import android.text.TextUtils;
+import com.hippo.ehviewer.download.DownloadCostGuard;
 import com.hippo.ehviewer.client.exception.ParseException;
 import com.hippo.lib.yorozuya.StringUtils;
 import java.util.regex.Matcher;
@@ -57,13 +58,10 @@ public class GalleryPageApiParser {
                 result.otherImageUrl = StringUtils.unescapeXml(m.group(1));
             }
 
-            if (jo.isNull("i7")){
-                m = PATTERN_ORIGIN_IMAGE_URL.matcher(i6);
-            }else {
-                String i7 = jo.getString("i7");
-                m = PATTERN_ORIGIN_IMAGE_URL.matcher(i7);
-            }
+            String original = jo.isNull("i7") ? i6 : jo.getString("i7");
+            m = PATTERN_ORIGIN_IMAGE_URL.matcher(original);
             if (m.find()) {
+                result.originalCost = DownloadCostGuard.originalPrice(original, m.end());
                 result.originImageUrl = StringUtils.unescapeXml(m.group(1)) + "fullimg" + StringUtils.unescapeXml(m.group(2));
             }
 
@@ -83,5 +81,6 @@ public class GalleryPageApiParser {
         public String otherImageUrl;
         public String skipHathKey;
         public String originImageUrl;
+        public String originalCost;
     }
 }

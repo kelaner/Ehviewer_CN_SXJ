@@ -372,7 +372,16 @@ class DownloadService : Service(), DownloadManager.DownloadListener {
             return
         }
         ensureDownloadingBuilder()
+        if (mDownloadManager?.isWaitingForCost == true) {
+            releaseWakeLock()
+            mDownloadingBuilder!!.setContentTitle(EhUtils.getSuitableTitle(info))
+                .setContentText(getString(R.string.download_cost_waiting))
+                .setProgress(0, 0, false)
+            mDownloadingDelay!!.startForeground(immediate = true)
+            return
+        }
 
+        acquireWakeLock()
         var speed = info.speed
         if (speed < 0) {
             speed = 0

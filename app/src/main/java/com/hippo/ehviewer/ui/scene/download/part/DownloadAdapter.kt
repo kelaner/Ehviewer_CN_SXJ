@@ -57,6 +57,7 @@ import com.hippo.ehviewer.gallery.A7ZipArchive
 import com.hippo.ehviewer.gallery.A7ZipArchive.A7ZipArchiveEntry
 import com.hippo.ehviewer.spider.SpiderDen
 import com.hippo.ehviewer.spider.SpiderInfo
+import com.hippo.ehviewer.spider.SpiderQueen
 import com.hippo.ehviewer.ui.scene.TransitionNameFactory
 import com.hippo.ehviewer.ui.scene.download.DownloadsScene
 import com.hippo.ehviewer.ui.scene.download.part.DownloadAdapter.DownloadHolder
@@ -72,6 +73,7 @@ import com.hippo.scene.Announcer
 import com.hippo.unifile.UniFile
 import com.hippo.unifile.UniRandomAccessFile
 import com.hippo.util.NaturalComparator
+import com.hippo.util.IoThreadPoolExecutor
 import com.hippo.widget.LoadImageView
 import java.io.File
 import java.lang.ref.WeakReference
@@ -190,11 +192,13 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
     }
 
     override fun onBindViewHolder(holder: DownloadHolder, position: Int) {
-        val list = mCallback.list ?: return
+        val list = mCallback.list
 
         try {
             val pos = mCallback.positionInList(position)
-            val info = list.get(pos)
+            val info = list?.getOrNull(pos)
+            holder.fileSize?.let { bindFileSize(it, info) }
+            if (info == null) return
 
             if (holder.itemViewType == 1) {
                 // A recycled cover must not supply the next item's measured aspect ratio.
@@ -247,7 +251,34 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
                 SpiderInfo.Quality.TWO_STANDARD -> R.string.download_quality_two_standard
                 else -> quality.label
             }
-            holder.uploader.text = listOfNotNull(mScene.getString(label),
+            val upgrading = !localImport && SpiderQueen.isUpgrading(info.gid)
+            val idle = info.state != DownloadInfo.STATE_WAIT && info.state != DownloadInfo.STATE_DOWNLOAD
+            val canUpgrade = !localImport && idle && (upgrading ||
+                (info.state == DownloadInfo.STATE_FINISH &&
+                    (info.downloadQuality ?: spiderInfo?.quality) != SpiderInfo.Quality.ORIGINAL))
+            holder.uploader.setOnClickListener(null)
+            holder.uploader.isClickable = canUpgrade
+            if (canUpgrade) holder.uploader.setOnClickListener { view ->
+                if (mCallback.recyclerView?.isInCustomChoice == true) return@setOnClickListener
+                val context = view.context
+                AlertDialog.Builder(context)
+                    .setTitle(R.string.download_upgrade)
+                    .setMessage(R.string.download_upgrade_prompt)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        SpiderQueen.setUpgrading(info.gid, true)
+                        context.startService(Intent(context, DownloadService::class.java).apply {
+                            action = DownloadService.ACTION_START
+                            putExtra(DownloadService.KEY_GALLERY_INFO, info)
+                        })
+                    }.show()
+            }
+            holder.uploader.text = listOfNotNull(
+                when {
+                    upgrading && idle -> mScene.getString(R.string.download_upgrade_resume)
+                    canUpgrade || upgrading -> mScene.getString(R.string.download_upgrade)
+                    else -> null
+                }, mScene.getString(label),
                 if (quality.hasWarning(info)) mScene.getString(R.string.download_quality_size_mismatch) else null,
                 info.uploader?.takeIf { it.isNotBlank() }).joinToString(" · ")
 
@@ -286,6 +317,7 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
     }
 
     override fun onViewRecycled(holder: DownloadHolder) {
+        holder.fileSize?.let { bindFileSize(it, null) }
         holder.thumb.setTag(R.id.thumb, null)
         holder.thumb.unload()
         super.onViewRecycled(holder)
@@ -335,7 +367,7 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
             DownloadInfo.STATE_NONE -> bindState(
                 holder,
                 info,
-                resources.getString(R.string.download_state_none)
+                mCallback.downloadManager?.getDownloadError(info) ?: resources.getString(R.string.download_state_none)
             )
 
             DownloadInfo.STATE_WAIT -> bindState(
@@ -346,13 +378,13 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
 
             DownloadInfo.STATE_DOWNLOAD -> bindProgress(holder, info)
             DownloadInfo.STATE_FAILED -> {
-                val text: String?
-                if (info.legacy <= 0) {
-                    text = resources.getString(R.string.download_state_failed)
+                val text = if (info.legacy <= 0) {
+                    resources.getString(R.string.download_state_failed)
                 } else {
-                    text = resources.getString(R.string.download_state_failed_2, info.legacy)
+                    resources.getString(R.string.download_state_failed_2, info.legacy)
                 }
-                bindState(holder, info, text)
+                val reason = mCallback.downloadManager?.getDownloadError(info)
+                bindState(holder, info, if (reason == null) text else "$text · $reason")
             }
 
             DownloadInfo.STATE_FINISH -> bindState(
@@ -767,6 +799,7 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
         val title: TextView
         val uploader: TextView
         val rating: SimpleRatingView
+        val fileSize: TextView? = itemView.findViewById(R.id.download_file_size)
         val category: TextView
         val readProgress: TextView
         val start: View
@@ -862,6 +895,40 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
     }
 
     companion object {
+        private fun showFileSize(view: TextView, bytes: Long) {
+            view.text = FileUtils.humanReadableByteCount(bytes, false)
+            view.visibility = View.VISIBLE
+        }
+
+        @JvmStatic
+        fun bindFileSize(view: TextView, info: DownloadInfo?) {
+            (view.tag as? java.util.concurrent.Future<*>)?.cancel(false)
+            view.tag = null
+            view.visibility = View.GONE
+            view.text = null
+            if (info == null || info.state != DownloadInfo.STATE_FINISH) return
+            if (info.fileSize > 0) {
+                showFileSize(view, info.fileSize)
+                return
+            }
+            val context = view.context.applicationContext
+            val reference = WeakReference(view)
+            lateinit var task: java.util.concurrent.Future<*>
+            task = IoThreadPoolExecutor.instance.submit {
+                val bytes = DownloadListProjection.readFileSize(context, info)
+                Handler(Looper.getMainLooper()).post {
+                    val target = reference.get() ?: return@post
+                    if (target.tag !== task || info.state != DownloadInfo.STATE_FINISH) return@post
+                    target.tag = null
+                    if (bytes > 0) {
+                        info.fileSize = bytes
+                        showFileSize(target, bytes)
+                    }
+                }
+            }
+            view.tag = task
+        }
+
         private val TAG: String = DownloadAdapter::class.java.getSimpleName()
         private val thumbnailExecutor = ThreadPoolExecutor(
             2, 2, 30L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(32)

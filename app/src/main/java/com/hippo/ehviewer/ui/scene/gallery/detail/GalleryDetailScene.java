@@ -2206,7 +2206,8 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
                 request.setMethod(EhClient.METHOD_DOWNLOAD_ARCHIVE);
                 request.setArgs(mGalleryDetail.gid, mGalleryDetail.token, mArchiveFormParamOr, res);
                 request.setCallback(new DownloadArchiveListener(context, activity.getStageId(), getTag()));
-                EhApplication.getEhClient(context).execute(request);
+                ArchiverDownloadDialog.confirmCost(context, mGalleryDetail.title, mArchiveList[position].second,
+                        () -> EhApplication.getEhClient(context).execute(request));
             }
 
             if (mDialog != null) {

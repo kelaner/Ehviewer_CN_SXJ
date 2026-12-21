@@ -37,6 +37,9 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :app:testAppReleaseDebugUnitTest \
             --tests com.hippo.ehviewer.download.DownloadListProjectionTest \
+            --tests com.hippo.ehviewer.download.DownloadCostGuardTest \
+            --tests com.hippo.ehviewer.spider.SpiderInfoTest \
+            --tests com.hippo.ehviewer.spider.OriginalImageResponseTest \
             --tests com.hippo.ehviewer.client.parser.GalleryDetailUrlParserTest \
             --tests com.hippo.ehviewer.client.parser.GalleryPageUrlParserTest \
             --tests com.hippo.ehviewer.client.parser.EhHomeParserTest \

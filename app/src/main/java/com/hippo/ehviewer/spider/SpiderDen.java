@@ -277,10 +277,47 @@ public final class SpiderDen {
                 return file;
             }
         }
+        // A document provider can be interrupted between the two renames.
+        if ("content".equals(dir.getUri().getScheme())) {
+            for (String extension : GalleryProvider2.SUPPORT_IMAGE_EXTENSIONS) {
+                UniFile backup = dir.findFile(".backup-" + generateImageFilename(index, extension));
+                if (backup != null) return backup;
+            }
+        }
         return null;
     }
 
-    private boolean containInDownloadDir(int index) {
+    void replaceImage(int index, String extension, UniFile staged) throws IOException {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        try (java.io.InputStream input = staged.openInputStream()) {
+            BitmapFactory.decodeStream(input, null, bounds);
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || Thread.currentThread().isInterrupted()) {
+            throw new IOException("Invalid or interrupted original");
+        }
+        UniFile dir = staged.getParentFile();
+        if (dir == null) throw new IOException("Missing download directory");
+        UniFile current = findImageFile(dir, index);
+        String target = generateImageFilename(index, extension);
+        String oldName = current == null ? null : current.getName();
+        boolean sameName = target.equals(oldName);
+        // Local rename replaces atomically. Document providers may reject name collisions.
+        boolean backup = sameName && !"file".equals(staged.getUri().getScheme());
+        if (backup && !current.renameTo(".backup-" + oldName)) throw new IOException("Cannot back up page");
+        boolean installed = false;
+        try {
+            installed = staged.renameTo(target);
+            if (!installed) throw new IOException("Cannot install original");
+        } finally {
+            if (!installed && backup) current.renameTo(oldName);
+        }
+        if (current != null && (!sameName || backup) && !current.delete() && !backup) {
+            throw new IOException("Cannot retire previous page");
+        }
+    }
+
+    boolean containInDownloadDir(int index) {
         UniFile dir = getDownloadDir();
         if (dir == null) {
             return false;
@@ -360,7 +397,7 @@ public final class SpiderDen {
         }
     }
 
-    private boolean removeFromCache(int index) {
+    boolean removeFromCache(int index) {
         if (sCache == null) {
             return false;
         }

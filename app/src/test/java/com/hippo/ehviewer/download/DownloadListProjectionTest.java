@@ -16,6 +16,33 @@ import static org.junit.Assert.assertEquals;
 
 /** Regression contracts for preserving active conditions across a changed download source. */
 public class DownloadListProjectionTest {
+    @Test public void languageCombinesWithQualityAndResetsIndependently() {
+        DownloadListProjection view = new DownloadListProjection();
+        DownloadInfo chinese = item(1, DownloadInfo.STATE_FINISH, EhConfig.MANGA);
+        chinese.simpleLanguage = "zh";
+        chinese.downloadQuality = SpiderInfo.Quality.ORIGINAL;
+        DownloadInfo japanese = item(2, DownloadInfo.STATE_FINISH, EhConfig.MANGA);
+        japanese.simpleTags = new String[]{"language:translated", "language:japanese"};
+        japanese.downloadQuality = SpiderInfo.Quality.ORIGINAL;
+        DownloadInfo other = item(3, DownloadInfo.STATE_FINISH, EhConfig.MANGA);
+        other.simpleLanguage = "sv";
+        DownloadInfo unknown = item(4, DownloadInfo.STATE_FINISH, EhConfig.MANGA);
+        List<DownloadInfo> source = Arrays.asList(chinese, japanese, other, unknown);
+        view.select(R.id.sort_by_gallery_id_desc);
+        view.select(R.id.language_unknown);
+        assertEquals(Arrays.asList(4L), ids(view.apply(null, source, null)));
+        view.select(R.id.language_other);
+        assertEquals(Arrays.asList(3L), ids(view.apply(null, source, null)));
+        view.select(R.id.quality_original);
+        assertEquals(0, view.apply(null, source, null).size());
+        view.select(R.id.language_japanese);
+        assertEquals(Arrays.asList(2L), ids(view.apply(null, source, null)));
+        view.select(R.id.language_chinese);
+        assertEquals(Arrays.asList(1L), ids(view.apply(null, source, null)));
+        view.select(R.id.language_all);
+        assertEquals(Arrays.asList(2L, 1L), ids(view.apply(null, source, null)));
+    }
+
     @Test public void sizeMatchNeverOverridesKnownSourceAndIncludesBothBoundaries() {
         DownloadListProjection view = new DownloadListProjection();
         List<DownloadInfo> source = new ArrayList<>();

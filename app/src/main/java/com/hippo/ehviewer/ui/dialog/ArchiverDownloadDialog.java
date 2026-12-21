@@ -28,6 +28,7 @@ import com.hippo.ehviewer.client.data.GalleryDetail;
 import com.hippo.ehviewer.client.exception.NoHAtHClientException;
 import com.hippo.ehviewer.download.ArchiverDownloadCompleter;
 import com.hippo.ehviewer.download.ArchiverDownloader;
+import com.hippo.ehviewer.download.DownloadCostGuard;
 import com.hippo.ehviewer.ui.MainActivity;
 import com.hippo.ehviewer.ui.scene.EhCallback;
 import com.hippo.ehviewer.ui.scene.gallery.detail.GalleryDetailScene;
@@ -83,7 +84,28 @@ public class ArchiverDownloadDialog implements
         EhApplication.getEhClient(context).execute(mRequest);
     }
 
+    public static void confirmCost(Context context, String title, String cost, Runnable proceed) {
+        if (DownloadCostGuard.isFree(cost)) {
+            proceed.run();
+            return;
+        }
+        String reason = cost == null || cost.trim().isEmpty()
+                ? context.getString(R.string.download_cost_unknown)
+                : context.getString(R.string.download_cost_quote, cost);
+        new AlertDialog.Builder(context)
+                .setTitle(R.string.download_cost_title)
+                .setMessage(context.getString(R.string.download_cost_prompt, title, reason))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.settings_download_continue, (dialog, which) -> proceed.run())
+                .show();
+    }
+
     private void onArchiverDownload(View view) {
+        String cost = view == originalDownload ? data.originalCost : data.resampleCost;
+        confirmCost(context, galleryDetail.title, cost, () -> submitDownload(view));
+    }
+
+    private void submitDownload(View view) {
         try {
             String url = null;
             String dltype = null;

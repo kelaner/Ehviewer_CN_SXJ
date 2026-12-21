@@ -129,23 +129,10 @@
         <menu>
             <group android:id="@+id/download_language_group" android:checkableBehavior="single">
                 <item android:id="@+id/language_all" android:title="@string/download_status_all" android:checked="true" />
-                <item android:id="@+id/language_chinese" android:title="@string/language_chinese" />
+                <item android:id="@+id/language_chinese" android:title="@string/download_language_chinese" />
                 <item android:id="@+id/language_japanese" android:title="@string/language_japanese" />
                 <item android:id="@+id/language_english" android:title="@string/language_english" />
-                <item android:id="@+id/language_korean" android:title="@string/language_korean" />
-                <item android:id="@+id/language_dutch" android:title="@string/language_dutch" />
-                <item android:id="@+id/language_french" android:title="@string/language_french" />
-                <item android:id="@+id/language_german" android:title="@string/language_german" />
-                <item android:id="@+id/language_hungarian" android:title="@string/language_hungarian" />
-                <item android:id="@+id/language_italian" android:title="@string/language_italian" />
-                <item android:id="@+id/language_polish" android:title="@string/language_polish" />
-                <item android:id="@+id/language_portuguese" android:title="@string/language_portuguese" />
-                <item android:id="@+id/language_russian" android:title="@string/language_russian" />
-                <item android:id="@+id/language_spanish" android:title="@string/language_spanish" />
-                <item android:id="@+id/language_thai" android:title="@string/language_thai" />
-                <item android:id="@+id/language_vietnamese" android:title="@string/language_vietnamese" />
                 <item android:id="@+id/language_other" android:title="@string/language_other" />
-                <item android:id="@+id/language_unknown" android:title="@string/download_language_unknown" />
             </group>
         </menu>
     </item>

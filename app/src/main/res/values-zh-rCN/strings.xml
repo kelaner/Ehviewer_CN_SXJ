@@ -954,7 +954,7 @@
     <string name="image_funds_balance">资金：%1$,d+ GP / %2$,d C</string>
     <string name="download_quality_original">原图</string>
     <string name="download_filter_by_language">根据语言过滤</string>
-    <string name="download_language_unknown">语言未知</string>
+    <string name="download_language_chinese">中文</string>
     <string name="download_filter_by_quality">根据画质过滤</string>
     <string name="download_quality_one_standard">原图（1 张非原图）</string>
     <string name="download_quality_two_standard">原图（2 张非原图）</string>
@@ -965,8 +965,8 @@
     <string name="download_cost_change">下载期间账户余额下降，也可能由其他账户操作引起。\nCredits：%1$,d → %2$,d\nGP（余额下限）：%3$,d → %4$,d</string>
     <string name="download_cost_unknown">无法核实下载费用或账户余额。</string>
     <string name="download_upgrade">升级原图</string>
-    <string name="download_upgrade_resume">继续升级</string>
-    <string name="download_upgrade_prompt">下载原图可能消耗 GP。每页原图下载成功后才会替换旧图，可随时暂停并继续升级。</string>
+    <string name="download_upgrade_empty">请选择需要升级的已完成下载项，或之前中断的升级任务。</string>
+    <string name="download_upgrade_prompt">已选 %2$d 项，其中 %1$d 项可升级或继续升级。下载原图可能消耗 GP。每页原图下载成功后才会替换旧图，可随时暂停。</string>
     <string name="original_insufficient_gp">GP 不足</string>
     <string name="original_quota">图片配额已用尽</string>
     <string name="original_payment">获取原图需要付费</string>

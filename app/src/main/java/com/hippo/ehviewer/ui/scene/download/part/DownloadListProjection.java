@@ -30,20 +30,7 @@ public final class DownloadListProjection {
         CHINESE(R.id.language_chinese, GalleryInfo.S_LANG_ZH),
         JAPANESE(R.id.language_japanese, GalleryInfo.S_LANG_JA),
         ENGLISH(R.id.language_english, GalleryInfo.S_LANG_EN),
-        KOREAN(R.id.language_korean, GalleryInfo.S_LANG_KO),
-        DUTCH(R.id.language_dutch, GalleryInfo.S_LANG_NL),
-        FRENCH(R.id.language_french, GalleryInfo.S_LANG_FR),
-        GERMAN(R.id.language_german, GalleryInfo.S_LANG_DE),
-        HUNGARIAN(R.id.language_hungarian, GalleryInfo.S_LANG_HU),
-        ITALIAN(R.id.language_italian, GalleryInfo.S_LANG_IT),
-        POLISH(R.id.language_polish, GalleryInfo.S_LANG_PL),
-        PORTUGUESE(R.id.language_portuguese, GalleryInfo.S_LANG_PT),
-        RUSSIAN(R.id.language_russian, GalleryInfo.S_LANG_RU),
-        SPANISH(R.id.language_spanish, GalleryInfo.S_LANG_ES),
-        THAI(R.id.language_thai, GalleryInfo.S_LANG_TH),
-        VIETNAMESE(R.id.language_vietnamese, GalleryInfo.S_LANG_VI),
-        OTHER(R.id.language_other, ""),
-        UNKNOWN(R.id.language_unknown, "");
+        OTHER(R.id.language_other, "");
 
         final int id;
         final String code;
@@ -56,35 +43,35 @@ public final class DownloadListProjection {
         private static final Language[] OPTIONS = values();
 
         static Language parse(String value) {
-            if (value == null || value.trim().isEmpty()) return UNKNOWN;
+            if (value == null || value.trim().isEmpty()) return null;
             String name = value.trim();
             for (Language option : OPTIONS) {
                 if (!option.code.isEmpty() && (option.code.equalsIgnoreCase(name)
                         || option.name().equalsIgnoreCase(name))) return option;
             }
             if ("translated".equalsIgnoreCase(name) || "rewrite".equalsIgnoreCase(name)
-                    || "unknown".equalsIgnoreCase(name) || "n/a".equalsIgnoreCase(name)) return UNKNOWN;
+                    || "unknown".equalsIgnoreCase(name) || "n/a".equalsIgnoreCase(name)) return null;
             return OTHER;
         }
 
         static Language from(Context context, DownloadInfo info) {
             Language result = parse(info.simpleLanguage);
-            if (result != UNKNOWN) return result;
+            if (result != null) return result;
             if (info.simpleTags != null) {
                 for (String tag : info.simpleTags) {
                     if (tag == null || !tag.startsWith("language:")) continue;
                     result = parse(tag.substring("language:".length()));
-                    if (result != UNKNOWN) return result;
+                    if (result != null) return result;
                 }
             }
             if (context != null) {
                 for (DownloadTags.Tag tag : DownloadTags.getRawTags(info.gid)) {
                     if (!"language".equals(tag.namespace)) continue;
                     result = parse(tag.raw);
-                    if (result != UNKNOWN) return result;
+                    if (result != null) return result;
                 }
             }
-            return UNKNOWN;
+            return OTHER;
         }
     }
 

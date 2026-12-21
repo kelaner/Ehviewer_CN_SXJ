@@ -144,6 +144,21 @@ public class FabLayout extends ViewGroup implements View.OnClickListener {
         int centerX = 0;
         int bottom = getMeasuredHeight() - getPaddingBottom();
         int count = getChildCount();
+        int secondaryCount = 0;
+        int topInset = getPaddingTop();
+        for (int index = 0; index < count - 1; index++) {
+            View button = getChildAt(index);
+            if (button.getVisibility() == GONE) continue;
+            secondaryCount++;
+            // Material buttons can include extra padding for the minimum touch target.
+            topInset = Math.max(topInset, getPaddingTop() + (button.getMeasuredHeight() - mFabMiniSize + 1) / 2);
+        }
+        int columnBottom = bottom - mFabSize - mIntervalPrimary;
+        int space = columnBottom - topInset - secondaryCount * mFabMiniSize;
+        int gap = mIntervalSecondary;
+        if (secondaryCount > 1 && space >= 0) {
+            gap = Math.min(gap, space / (secondaryCount - 1));
+        }
         int i = count;
         while(--i >= 0) {
             View child = getChildAt(i);
@@ -158,13 +173,17 @@ public class FabLayout extends ViewGroup implements View.OnClickListener {
             if (i == count - 1) {
                 layoutBottom = bottom + ((childHeight - mFabSize) / 2);
                 layoutRight = getMeasuredWidth() - getPaddingRight() + ((childWidth - mFabSize) / 2);
-                bottom -= mFabSize + mIntervalPrimary;
+                bottom = columnBottom;
                 centerX = layoutRight - (childWidth / 2);
                 mMainFabCenterY = layoutBottom - (childHeight / 2f);
             } else {
+                if (bottom - mFabMiniSize < topInset) {
+                    centerX -= mFabMiniSize + mIntervalSecondary;
+                    bottom = columnBottom;
+                }
                 layoutBottom = bottom + ((childHeight - mFabMiniSize) / 2);
                 layoutRight = centerX + (childWidth / 2);
-                bottom -= mFabMiniSize + mIntervalSecondary;
+                bottom -= mFabMiniSize + gap;
             }
             child.layout(layoutRight - childWidth, layoutBottom - childHeight, layoutRight, layoutBottom);
         }

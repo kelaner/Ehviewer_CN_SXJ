@@ -1045,7 +1045,7 @@
     <string name="image_funds_balance">Funds: %1$,d+ GP / %2$,d C</string>
     <string name="download_quality_original">Original</string>
     <string name="download_filter_by_language">Filter by language</string>
-    <string name="download_language_unknown">Unknown language</string>
+    <string name="download_language_chinese">Chinese</string>
     <string name="download_filter_by_quality">Filter by quality</string>
     <string name="download_quality_one_standard">Original (1 resampled page)</string>
     <string name="download_quality_two_standard">Original (2 resampled pages)</string>
@@ -1056,8 +1056,8 @@
     <string name="download_cost_change">Your balance decreased during this download. Other account activity may also affect it.\nCredits: %1$,d → %2$,d\nGP (lower bound): %3$,d → %4$,d</string>
     <string name="download_cost_unknown">Unable to verify the cost or account balance.</string>
     <string name="download_upgrade">Upgrade to originals</string>
-    <string name="download_upgrade_resume">Resume upgrade</string>
-    <string name="download_upgrade_prompt">Downloading originals may cost GP. Each page is replaced only after its original downloads successfully. You can pause and resume.</string>
+    <string name="download_upgrade_empty">Select completed downloads or paused upgrades that still need original images.</string>
+    <string name="download_upgrade_prompt">Upgrade %1$d of %2$d selected downloads? Originals may cost GP. Each page is replaced only after its original downloads successfully. You can pause and resume.</string>
     <string name="original_insufficient_gp">Insufficient GP</string>
     <string name="original_quota">Image quota exceeded</string>
     <string name="original_payment">Payment required for original</string>

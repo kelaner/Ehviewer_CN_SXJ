@@ -34,6 +34,8 @@ import com.hippo.ehviewer.dao.DownloadInfo
 import com.hippo.ehviewer.download.DownloadManager
 import com.hippo.ehviewer.download.DownloadService
 import com.hippo.ehviewer.spider.SpiderDen
+import com.hippo.ehviewer.spider.SpiderInfo
+import com.hippo.ehviewer.spider.SpiderQueen
 import com.hippo.ehviewer.ui.GalleryActivity
 import com.hippo.ehviewer.ui.MainActivity
 import com.hippo.ehviewer.widget.MyEasyRecyclerView
@@ -58,6 +60,8 @@ class DownloadBatchActions(private val mHost: Host) {
         val list: MutableList<DownloadInfo>?
 
         val downloadManager: DownloadManager?
+
+        val spiderInfoMap: MutableMap<Long?, SpiderInfo?>?
 
         fun positionInList(position: Int): Int
 
@@ -94,7 +98,7 @@ class DownloadBatchActions(private val mHost: Host) {
             var gidList: LongList? = null
             var downloadInfoList: MutableList<DownloadInfo?>? = null
             val collectGid = position == 1 || position == 2 || position == 3 // Start, Stop, Delete
-            val collectDownloadInfo = position == 3 || position == 4 || position == 5 // Delete, Move or Refresh
+            val collectDownloadInfo = position in 3..5 || position == 8
             if (collectGid) {
                 gidList = LongList()
             }
@@ -214,8 +218,48 @@ class DownloadBatchActions(private val mHost: Host) {
                 }
 
                 7 -> setDragEnable(fab)
+                8 -> confirmUpgrade(context, recyclerView, downloadInfoList!!.filterNotNull())
             }
         }
+    }
+
+    private fun canUpgrade(info: DownloadInfo): Boolean {
+        if (info.archiveUri != null) return false
+        return when (info.state) {
+            DownloadInfo.STATE_FINISH -> {
+                val quality = info.downloadQuality ?: mHost.spiderInfoMap?.get(info.gid)?.quality
+                quality != SpiderInfo.Quality.ORIGINAL
+            }
+            DownloadInfo.STATE_NONE, DownloadInfo.STATE_FAILED -> SpiderQueen.isUpgrading(info.gid)
+            else -> false
+        }
+    }
+
+    private fun confirmUpgrade(context: Context, recyclerView: MyEasyRecyclerView, selected: List<DownloadInfo>) {
+        val eligible = selected.filter(::canUpgrade)
+        val dialog = AlertDialog.Builder(context).setTitle(R.string.download_upgrade)
+        if (eligible.isEmpty()) {
+            dialog.setMessage(R.string.download_upgrade_empty).setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+        dialog.setMessage(context.getString(R.string.download_upgrade_prompt, eligible.size, selected.size))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.download_upgrade) { _, _ ->
+                val manager = mHost.downloadManager ?: return@setPositiveButton
+                val gids = LongList()
+                for (info in eligible) {
+                    val current = manager.getDownloadInfo(info.gid) ?: continue
+                    if (!canUpgrade(current)) continue
+                    SpiderQueen.setUpgrading(current.gid, true)
+                    gids.add(current.gid)
+                }
+                if (gids.isEmpty) return@setPositiveButton
+                context.startService(Intent(context, DownloadService::class.java).apply {
+                    action = DownloadService.ACTION_START_RANGE
+                    putExtra(DownloadService.KEY_GID_LIST, gids)
+                })
+                recyclerView.outOfCustomChoiceMode()
+            }.show()
     }
 
     fun setDragEnable(fab: FloatingActionButton) {

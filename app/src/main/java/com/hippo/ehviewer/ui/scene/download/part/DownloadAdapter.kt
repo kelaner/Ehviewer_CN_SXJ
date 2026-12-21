@@ -57,7 +57,6 @@ import com.hippo.ehviewer.gallery.A7ZipArchive
 import com.hippo.ehviewer.gallery.A7ZipArchive.A7ZipArchiveEntry
 import com.hippo.ehviewer.spider.SpiderDen
 import com.hippo.ehviewer.spider.SpiderInfo
-import com.hippo.ehviewer.spider.SpiderQueen
 import com.hippo.ehviewer.ui.scene.TransitionNameFactory
 import com.hippo.ehviewer.ui.scene.download.DownloadsScene
 import com.hippo.ehviewer.ui.scene.download.part.DownloadAdapter.DownloadHolder
@@ -251,34 +250,8 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
                 SpiderInfo.Quality.TWO_STANDARD -> R.string.download_quality_two_standard
                 else -> quality.label
             }
-            val upgrading = !localImport && SpiderQueen.isUpgrading(info.gid)
-            val idle = info.state != DownloadInfo.STATE_WAIT && info.state != DownloadInfo.STATE_DOWNLOAD
-            val canUpgrade = !localImport && idle && (upgrading ||
-                (info.state == DownloadInfo.STATE_FINISH &&
-                    (info.downloadQuality ?: spiderInfo?.quality) != SpiderInfo.Quality.ORIGINAL))
-            holder.uploader.setOnClickListener(null)
-            holder.uploader.isClickable = canUpgrade
-            if (canUpgrade) holder.uploader.setOnClickListener { view ->
-                if (mCallback.recyclerView?.isInCustomChoice == true) return@setOnClickListener
-                val context = view.context
-                AlertDialog.Builder(context)
-                    .setTitle(R.string.download_upgrade)
-                    .setMessage(R.string.download_upgrade_prompt)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(android.R.string.ok) { _, _ ->
-                        SpiderQueen.setUpgrading(info.gid, true)
-                        context.startService(Intent(context, DownloadService::class.java).apply {
-                            action = DownloadService.ACTION_START
-                            putExtra(DownloadService.KEY_GALLERY_INFO, info)
-                        })
-                    }.show()
-            }
             holder.uploader.text = listOfNotNull(
-                when {
-                    upgrading && idle -> mScene.getString(R.string.download_upgrade_resume)
-                    canUpgrade || upgrading -> mScene.getString(R.string.download_upgrade)
-                    else -> null
-                }, mScene.getString(label),
+                mScene.getString(label),
                 if (quality.hasWarning(info)) mScene.getString(R.string.download_quality_size_mismatch) else null,
                 info.uploader?.takeIf { it.isNotBlank() }).joinToString(" · ")
 

@@ -21,6 +21,7 @@ import com.hippo.ehviewer.dao.DownloadInfo;
 import com.hippo.ehviewer.ui.scene.download.part.DownloadAdapter;
 import com.hippo.ehviewer.widget.TileThumb;
 import com.hippo.lib.image.Image;
+import com.hippo.widget.FabLayout;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -40,6 +41,33 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 28, manifest = Config.NONE, application = Application.class,
         shadows = DownloadThumbLayoutTest.NoImageLoader.class)
 public class DownloadThumbLayoutTest {
+    @Test public void upgradeActionAndSelectAllFitShortScreens() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class);
+        Activity activity = controller.get();
+        activity.setTheme(com.google.android.material.R.style.Theme_MaterialComponents_Light_NoActionBar);
+        controller.setup();
+        try {
+            View scene = LayoutInflater.from(activity).inflate(R.layout.scene_download, null);
+            FabLayout actions = scene.findViewById(R.id.fab_layout);
+            assertEquals(9, actions.getSecondaryFabCount());
+            assertEquals(activity.getString(R.string.download_upgrade), actions.getSecondaryFabAt(8).getContentDescription());
+            assertTrue(actions.getSecondaryFabAt(8).getDrawable() != null);
+            float density = activity.getResources().getDisplayMetrics().density;
+            for (int height : new int[]{560, 340}) {
+                actions.measure(View.MeasureSpec.makeMeasureSpec(Math.round(360 * density), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(Math.round(height * density), View.MeasureSpec.EXACTLY));
+                actions.layout(0, 0, actions.getMeasuredWidth(), actions.getMeasuredHeight());
+                for (int i = 0; i < actions.getSecondaryFabCount(); i++) {
+                    View button = actions.getSecondaryFabAt(i);
+                    assertTrue("Height " + height + ", button " + i + " at " + button.getLeft() + "," + button.getTop(),
+                            button.getTop() >= 0 && button.getLeft() >= 0);
+                }
+            }
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
     @Test public void onlyCompletedRowsShowSizeToTheRightOfTheStars() {
         ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class);
         Activity activity = controller.get();

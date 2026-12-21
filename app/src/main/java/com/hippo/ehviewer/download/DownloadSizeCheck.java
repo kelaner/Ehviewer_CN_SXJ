@@ -7,13 +7,23 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class DownloadSizeCheck {
-    public enum Result { UNKNOWN, SMALLER, CLOSE, LARGER }
+    public enum Result { UNKNOWN, SMALLER, CLOSE, ORIGINAL, LARGER }
 
     public static Result compare(double ratio) {
         if (ratio <= 0) return Result.UNKNOWN;
         if (ratio < 0.8) return Result.SMALLER;
         if (ratio > 1.2) return Result.LARGER;
         return Result.CLOSE;
+    }
+
+    public static boolean isOriginalRatio(double ratio) {
+        return ratio >= 0.95 && ratio <= 1.05;
+    }
+
+    public static Result classify(double ratio) {
+        if (isOriginalRatio(ratio)) return Result.ORIGINAL;
+        if (ratio > 0 && ratio < 0.95) return Result.SMALLER;
+        return compare(ratio);
     }
 
     private static final Pattern SIZE = Pattern.compile(

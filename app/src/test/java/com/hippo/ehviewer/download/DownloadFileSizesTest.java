@@ -118,6 +118,26 @@ public class DownloadFileSizesTest {
         assertEquals(Arrays.asList(longBook, shortBook, unknown), projection.apply(null, source, null));
     }
 
+    @Test public void integrityReportFindsDuplicatesBackupsTemporaryEmptyMissingAndOverflowPages() throws Exception {
+        DownloadDirectories.directories.clear();
+        DownloadInfo info = download(91);
+        info.pages = 3;
+        File folder = directory(info);
+        Files.write(new File(folder, "00000001.jpg").toPath(), new byte[]{1});
+        Files.write(new File(folder, "00000001.png").toPath(), new byte[]{1});
+        Files.write(new File(folder, "00000003.webp").toPath(), new byte[0]);
+        Files.write(new File(folder, "00000004.jpg").toPath(), new byte[]{1});
+        Files.write(new File(folder, ".backup-00000002.jpg").toPath(), new byte[]{1});
+        Files.write(new File(folder, ".upgrade-2-test.jpg").toPath(), new byte[]{1});
+        List<String> issues = LocalQualityScanner.inspectFiles(info);
+        org.junit.Assert.assertTrue(issues.toString(), issues.stream().anyMatch(s -> s.contains("第 00000001 页存在 2 种格式重复")));
+        org.junit.Assert.assertTrue(issues.toString(), issues.stream().anyMatch(s -> s.contains("零字节文件：00000003.webp")));
+        org.junit.Assert.assertTrue(issues.toString(), issues.stream().anyMatch(s -> s.contains("越界页文件：00000004.jpg")));
+        org.junit.Assert.assertTrue(issues.toString(), issues.stream().anyMatch(s -> s.contains("缺页 00000002")));
+        org.junit.Assert.assertTrue(issues.toString(), issues.stream().anyMatch(s -> s.contains(".backup-00000002.jpg")));
+        org.junit.Assert.assertTrue(issues.toString(), issues.stream().anyMatch(s -> s.contains(".upgrade-2-test.jpg")));
+    }
+
     private static DownloadInfo download(long gid) {
         DownloadInfo info = new DownloadInfo(gid);
         info.token = "token";

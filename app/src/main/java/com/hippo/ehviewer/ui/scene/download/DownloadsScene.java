@@ -72,6 +72,7 @@ import com.hippo.ehviewer.dao.DownloadInfo;
 import com.hippo.ehviewer.download.DownloadManager;
 import com.hippo.ehviewer.download.DownloadService;
 import com.hippo.ehviewer.download.DownloadTags;
+import com.hippo.ehviewer.download.LocalQualityScanner;
 import com.hippo.ehviewer.ui.scene.download.part.DownloadListProjection;
 import com.hippo.ehviewer.event.SomethingNeedRefresh;
 import com.hippo.ehviewer.spider.SpiderInfo;
@@ -856,6 +857,58 @@ public class DownloadsScene extends ToolbarScene
                 if (null != mDownloadManager) {
                     mDownloadManager.stopAllDownload();
                 }
+                return true;
+            }
+            case R.id.action_scan_local_quality: {
+                Context context = getEHContext();
+                if (context == null || mDownloadManager == null || mList == null) return false;
+                List<DownloadInfo> items = new ArrayList<>(mDownloadManager.getAllDownloadInfoList());
+                new AlertDialog.Builder(context).setTitle(R.string.download_scan_local_quality)
+                        .setMessage(R.string.download_scan_local_quality_message)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.download_scan_local_quality_start, (dialog, which) -> {
+                            java.util.concurrent.atomic.AtomicBoolean background = new java.util.concurrent.atomic.AtomicBoolean();
+                            java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean();
+                            AlertDialog progress = new AlertDialog.Builder(context)
+                                    .setTitle(R.string.download_scan_local_quality)
+                                    .setMessage(R.string.download_scan_local_quality_progress)
+                                    .setNegativeButton(R.string.download_scan_local_quality_background, (d, w) -> background.set(true))
+                                    .setPositiveButton(R.string.download_scan_local_quality_cancel, (d, w) -> cancelled.set(true))
+                                    .create();
+                            progress.setOnDismissListener(d -> { if (!background.get()) cancelled.set(true); });
+                            progress.setOnShowListener(d -> progress.getButton(AlertDialog.BUTTON_POSITIVE)
+                                    .setOnClickListener(v -> progress.dismiss()));
+                            progress.show();
+                            LocalQualityScanner.scan(context, items, mDownloadManager, new LocalQualityScanner.Progress() {
+                                @Override public void onProgress(int done, int total) {
+                                    if (progress.isShowing()) progress.setMessage(context.getString(
+                                            R.string.download_scan_local_quality_progress_count, done, total));
+                                }
+                                @Override public boolean isCancelled() { return cancelled.get(); }
+                            }, (originals, nonOriginal, unknown, repaired, issues) -> {
+                                if (!isAdded()) return;
+                                if (progress.isShowing()) progress.dismiss();
+                                updateForLabel();
+                                String summary = context.getString(R.string.download_scan_local_quality_done,
+                                        originals, nonOriginal, unknown, repaired);
+                                if (!issues.isEmpty()) {
+                                    String report = summary + "\n" + String.join("\n", issues);
+                                    new AlertDialog.Builder(context).setTitle(R.string.download_scan_local_quality_issues)
+                                            .setMessage(report)
+                                            .setNeutralButton(R.string.download_scan_local_quality_fetch, (d, w) ->
+                                                    LocalQualityScanner.loadMissingReferences(context, items,
+                                                            mDownloadManager, (a, b, c, fixed, found) -> updateForLabel()))
+                                            .setPositiveButton(android.R.string.ok, null).show();
+                                } else if (unknown > 0) {
+                                    new AlertDialog.Builder(context).setTitle(R.string.download_scan_local_quality)
+                                            .setMessage(summary)
+                                            .setPositiveButton(R.string.download_scan_local_quality_fetch, (d, w) ->
+                                                    LocalQualityScanner.loadMissingReferences(context, items,
+                                                            mDownloadManager, (a, b, c, fixed, found) -> updateForLabel()))
+                                            .setNegativeButton(android.R.string.ok, null).show();
+                                } else Toast.makeText(context, summary, Toast.LENGTH_LONG).show();
+                            });
+                        }).show();
                 return true;
             }
             case R.id.action_reset_reading_progress: {

@@ -57,6 +57,7 @@ import com.hippo.ehviewer.gallery.A7ZipArchive
 import com.hippo.ehviewer.gallery.A7ZipArchive.A7ZipArchiveEntry
 import com.hippo.ehviewer.spider.SpiderDen
 import com.hippo.ehviewer.spider.SpiderInfo
+import com.hippo.ehviewer.spider.SpiderQueen
 import com.hippo.ehviewer.ui.scene.TransitionNameFactory
 import com.hippo.ehviewer.ui.scene.download.DownloadsScene
 import com.hippo.ehviewer.ui.scene.download.part.DownloadAdapter.DownloadHolder
@@ -333,6 +334,18 @@ class DownloadAdapter(scene: DownloadsScene, callback: DownloadAdapterCallback) 
         val isImportedArchive = isImportedArchive(info)
         if (isImportedArchive) {
             bindState(holder, info, resources.getString(R.string.download_state_finish))
+            return
+        }
+
+        if (SpiderQueen.isUpgrading(info.gid)) {
+            val upgradeState = when (info.state) {
+                DownloadInfo.STATE_WAIT -> R.string.download_upgrade_waiting
+                DownloadInfo.STATE_DOWNLOAD -> R.string.download_upgrade_running
+                DownloadInfo.STATE_FAILED -> R.string.download_upgrade_failed
+                else -> R.string.download_upgrade_paused
+            }
+            bindState(holder, info, resources.getString(R.string.download_state_finish)
+                + " · " + resources.getString(upgradeState))
             return
         }
 

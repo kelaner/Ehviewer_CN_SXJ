@@ -50,7 +50,7 @@ public class DownloadListProjectionTest {
     @Test public void sizeMatchNeverOverridesKnownSourceAndIncludesBothBoundaries() {
         DownloadListProjection view = new DownloadListProjection();
         List<DownloadInfo> source = new ArrayList<>();
-        for (double ratio : new double[]{0.959, 0.96, 1.04, 1.041, 1, 1, 1, 0.79, 1}) {
+        for (double ratio : new double[]{0.949, 0.95, 1.05, 1.051, 1, 1, 1, 0.79, 1}) {
             DownloadInfo info = item(source.size() + 1, DownloadInfo.STATE_FINISH, EhConfig.MANGA);
             info.downloadSizeRatio = ratio;
             source.add(info);
@@ -62,9 +62,9 @@ public class DownloadListProjectionTest {
         view.select(R.id.quality_original);
         assertEquals(Arrays.asList(9L, 3L, 2L), ids(view.apply(null, source, null)));
         view.select(R.id.quality_likely_original);
-        assertEquals(Arrays.asList(4L, 1L), ids(view.apply(null, source, null)));
+        assertEquals(Arrays.asList(4L), ids(view.apply(null, source, null)));
         view.select(R.id.quality_standard);
-        assertEquals(Arrays.asList(8L, 5L), ids(view.apply(null, source, null)));
+        assertEquals(Arrays.asList(8L, 5L, 1L), ids(view.apply(null, source, null)));
         view.select(R.id.quality_unknown);
         assertEquals(Arrays.asList(7L, 6L), ids(view.apply(null, source, null)));
         view.select(R.id.failed);

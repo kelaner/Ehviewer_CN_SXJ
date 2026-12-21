@@ -91,6 +91,12 @@ public class SpiderInfo {
         return sources != null && sources.length == pages && index >= 0 && index < pages && sources[index] == 'O';
     }
 
+    public synchronized boolean hasStandardPages() {
+        if (sources == null) return false;
+        for (char source : sources) if (source == 'S') return true;
+        return false;
+    }
+
     public synchronized Quality getQuality() {
         if (sources == null || sources.length != pages) return Quality.UNKNOWN;
         int standard = 0;

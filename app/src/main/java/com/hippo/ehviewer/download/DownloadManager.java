@@ -340,6 +340,43 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
         return mAllInfoMap.get(gid);
     }
 
+    public synchronized void restoreCompletedDownload(long gid) {
+        DownloadInfo info = mAllInfoMap.get(gid);
+        if (info == null || !SpiderQueen.isUpgrading(gid)
+                || info.state == DownloadInfo.STATE_DOWNLOAD || info.state == DownloadInfo.STATE_WAIT
+                || !LocalQualityScanner.inspectFiles(info).isEmpty()) return;
+        info.state = DownloadInfo.STATE_FINISH;
+        info.legacy = 0;
+        info.finished = info.pages;
+        info.downloaded = info.pages;
+        info.total = info.pages;
+        info.remaining = 0;
+        downloadErrors.remove(info);
+        SpiderQueen.setUpgrading(gid, false);
+        EhDB.putDownloadInfo(info);
+        for (DownloadInfoListener listener : mDownloadInfoListeners) listener.onUpdateAll();
+    }
+
+    public synchronized void cancelOriginalUpgrade(long gid) {
+        DownloadInfo info = mAllInfoMap.get(gid);
+        if (info == null) return;
+        stopDownloadInternal(gid);
+        SpiderQueen.setUpgrading(gid, false);
+        boolean complete = LocalQualityScanner.inspectFiles(info).isEmpty();
+        if (complete) {
+            info.state = DownloadInfo.STATE_FINISH;
+            info.legacy = 0;
+            info.finished = info.pages;
+            info.downloaded = info.pages;
+            info.total = info.pages;
+            info.remaining = 0;
+        }
+        downloadErrors.remove(info);
+        EhDB.putDownloadInfo(info);
+        for (DownloadInfoListener listener : mDownloadInfoListeners) listener.onUpdateAll();
+        ensureDownload();
+    }
+
     @Nullable
     public DownloadInfo getNoneDownloadInfo(long gid) {
         if (mCurrentTask != null && mCurrentTask.gid == gid) {

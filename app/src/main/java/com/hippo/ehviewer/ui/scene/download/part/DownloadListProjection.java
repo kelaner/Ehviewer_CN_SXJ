@@ -102,10 +102,10 @@ public final class DownloadListProjection {
                     || source == SpiderInfo.Quality.TWO_STANDARD) return ORIGINAL;
             if (source == SpiderInfo.Quality.STANDARD) return STANDARD;
             if (source == SpiderInfo.Quality.MIXED) return MIXED;
-            if (info.state != DownloadInfo.STATE_FINISH) return UNKNOWN;
+            if (info.state != DownloadInfo.STATE_FINISH && !isUpgrading(info)) return UNKNOWN;
             double ratio = info.downloadSizeRatio;
-            if (ratio >= 0.96 && ratio <= 1.04) return ORIGINAL;
-            switch (DownloadSizeCheck.compare(ratio)) {
+            switch (DownloadSizeCheck.classify(ratio)) {
+                case ORIGINAL: return ORIGINAL;
                 case SMALLER: return STANDARD;
                 case CLOSE: return LIKELY_ORIGINAL;
                 case LARGER: return MISMATCH;
@@ -165,6 +165,11 @@ public final class DownloadListProjection {
 
     public boolean hasStateFilter() { return state != -1; }
 
+    private static boolean isUpgrading(DownloadInfo info) {
+        try { return SpiderQueen.isUpgrading(info.gid); }
+        catch (RuntimeException notInitialized) { return false; }
+    }
+
     public void setCategory(int category) {
         this.category = category;
         localOnly = false;
@@ -173,7 +178,8 @@ public final class DownloadListProjection {
     public List<DownloadInfo> apply(Context context, List<DownloadInfo> source, String query) {
         List<DownloadInfo> result = new ArrayList<>();
         for (DownloadInfo info : source) {
-            if (state != -1 && info.state != state) continue;
+            if (state != -1 && (isUpgrading(info)
+                    ? state != DownloadInfo.STATE_FINISH : info.state != state)) continue;
             if (hasQualityFilter()) {
                 Quality actual = Quality.from(info, null);
                 if (actual != quality && !(quality == Quality.MISMATCH && actual.hasWarning(info))) continue;

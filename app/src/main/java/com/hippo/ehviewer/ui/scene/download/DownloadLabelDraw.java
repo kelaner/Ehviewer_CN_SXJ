@@ -65,15 +65,20 @@ public class DownloadLabelDraw {
         final long count;
         final String artist;
         final boolean subscribed;
+        final boolean localArtist;
         Group(String key, String title, long count) {
-            this(key, title, count, false);
+            this(key, title, count, false, false);
         }
         Group(String key, String title, long count, boolean subscribed) {
+            this(key, title, count, subscribed, false);
+        }
+        Group(String key, String title, long count, boolean subscribed, boolean localArtist) {
             this.key = key;
             this.title = title;
             this.count = count;
             this.artist = key.startsWith("artist:") ? key.substring(7) : null;
             this.subscribed = subscribed;
+            this.localArtist = localArtist;
         }
         boolean editable() { return key.startsWith("label:"); }
     }
@@ -316,6 +321,7 @@ public class DownloadLabelDraw {
         } else {
             Map<String, Set<Long>> members = new HashMap<>();
             Map<String, DownloadTags.Tag> tags = new HashMap<>();
+            Set<String> localArtists = new HashSet<>();
             Set<Long> unknown = new HashSet<>();
             for (DownloadInfo info : all) {
                 boolean known = false;
@@ -327,6 +333,7 @@ public class DownloadLabelDraw {
                     if (!scene.getGrouping().equals(tag.namespace)) continue;
                     known = true;
                     tags.put(tag.identity(), tag);
+                    if ("artist".equals(tag.namespace) && DownloadTags.isLocalTag(info.gid, tag)) localArtists.add(tag.identity());
                     Set<Long> ids = members.get(tag.identity());
                     if (ids == null) { ids = new HashSet<>(); members.put(tag.identity(), ids); }
                     ids.add(info.gid);
@@ -341,7 +348,8 @@ public class DownloadLabelDraw {
                 String key = entry.getKey();
                 boolean subscribed = key.startsWith("artist:")
                         && subscribedArtists.contains(key.substring(7).trim().toLowerCase(java.util.Locale.ROOT));
-                metadata.add(new Group(key, tags.get(key).getDisplayName(context), entry.getValue().size(), subscribed));
+                metadata.add(new Group(key, tags.get(key).getDisplayName(context), entry.getValue().size(), subscribed,
+                        localArtists.contains(key)));
             }
             Collections.sort(metadata, (left, right) -> {
                 int count = Long.compare(right.count, left.count);
@@ -438,6 +446,11 @@ public class DownloadLabelDraw {
         @Override public void onBindViewHolder(@NonNull GroupHolder holder, int position) {
             Group group = groups.get(position);
             holder.name.setText(group.title);
+            android.util.TypedValue primaryText = new android.util.TypedValue();
+            context.getTheme().resolveAttribute(android.R.attr.textColorPrimary, primaryText, true);
+            int defaultColor = primaryText.resourceId == 0 ? primaryText.data
+                    : androidx.core.content.ContextCompat.getColor(context, primaryText.resourceId);
+            holder.name.setTextColor(group.localArtist ? android.graphics.Color.rgb(0, 150, 136) : defaultColor);
             boolean canLike = !group.key.startsWith("@") && !group.editable();
             String likeKey = "liked_" + group.key.replaceFirst(":", "_").toLowerCase(java.util.Locale.ROOT);
             boolean liked = canLike && "true".equals(DownloadTags.getConfig(likeKey, "false"));

@@ -36,6 +36,7 @@ public final class DownloadMetadata {
         target.simpleTags = source.simpleTags == null ? null : source.simpleTags.clone();
         if (source.pages > 0) target.pages = source.pages;
         target.downloadSizeRatio = source.downloadSizeRatio;
+        if (source.downloadExpectedSize != null) target.downloadExpectedSize = source.downloadExpectedSize;
         target.thumbWidth = source.thumbWidth;
         target.thumbHeight = source.thumbHeight;
         target.spanSize = source.spanSize;
@@ -52,6 +53,7 @@ public final class DownloadMetadata {
         snapshot.gid = original.gid;
         apply(snapshot, original);
         apply(snapshot, detail);
+        if (detail.size != null) snapshot.downloadExpectedSize = detail.size;
         // Detail responses carry tag groups rather than the list API's simpleTags.
         if (detail.tags != null) {
             ArrayList<String> tags = new ArrayList<>();

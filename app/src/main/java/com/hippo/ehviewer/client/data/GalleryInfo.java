@@ -117,6 +117,8 @@ public class GalleryInfo implements Parcelable {
     @Nullable
     public String[] simpleTags;
     public int pages;
+    /** Server-reported full-resolution page-set size, saved with download metadata. */
+    public String downloadExpectedSize;
     // Local page bytes divided by the gallery size at the last metadata refresh. Zero means unavailable.
     public double downloadSizeRatio;
 
@@ -252,6 +254,7 @@ public class GalleryInfo implements Parcelable {
         dest.writeInt(this.spanGroupIndex);
         dest.writeInt(this.favoriteSlot);
         dest.writeString(this.favoriteName);
+        dest.writeString(this.downloadExpectedSize);
         dest.writeList(this.tgList);
     }
 
@@ -278,6 +281,7 @@ public class GalleryInfo implements Parcelable {
         this.spanGroupIndex = in.readInt();
         this.favoriteSlot = in.readInt();
         this.favoriteName = in.readString();
+        this.downloadExpectedSize = in.readString();
         this.tgList = in.readArrayList(String.class.getClassLoader());
     }
 

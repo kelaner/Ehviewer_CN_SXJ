@@ -45,6 +45,11 @@ public final class DownloadLocalTagDialog {
         input.setSingleLine(true);
         input.setThreshold(1);
         input.setHint(R.string.download_local_tag_prefix_hint);
+        String artist = artistFromTitle(finished.get(0).title);
+        if (artist != null) {
+            input.setText("artist:" + artist);
+            input.setSelection(input.length());
+        }
         content.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         Suggestions suggestions = new Suggestions(context, knownTags(context, selection));
@@ -71,6 +76,16 @@ public final class DownloadLocalTagDialog {
             changed.run();
         }));
         dialog.show();
+    }
+
+    public static String artistFromTitle(String title) {
+        if (title == null) return null;
+        java.util.regex.Matcher bracket = java.util.regex.Pattern.compile("\\[([^\\[\\]]+)\\]").matcher(title);
+        if (!bracket.find()) return null;
+        String value = bracket.group(1).trim();
+        java.util.regex.Matcher alias = java.util.regex.Pattern.compile("\\(([^()]*)\\)").matcher(value);
+        if (alias.find()) value = alias.group(1).trim();
+        return value.isEmpty() ? null : value;
     }
 
     public static void showClear(Context context, List<DownloadInfo> selection, Runnable changed) {

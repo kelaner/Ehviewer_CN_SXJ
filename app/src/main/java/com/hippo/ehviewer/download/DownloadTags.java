@@ -185,6 +185,11 @@ public final class DownloadTags {
         return new ArrayList<>(snapshot(gid).local);
     }
 
+    public static synchronized boolean isLocalTag(long gid, Tag tag) {
+        for (Tag local : getLocalTags(gid)) if (local.identity().equals(tag.identity())) return true;
+        return false;
+    }
+
     public static synchronized List<Tag> getTags(long gid) {
         return new ArrayList<>(snapshot(gid).all);
     }

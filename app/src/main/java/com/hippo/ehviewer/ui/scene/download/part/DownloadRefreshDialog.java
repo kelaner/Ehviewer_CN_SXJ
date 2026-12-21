@@ -179,6 +179,7 @@ public final class DownloadRefreshDialog {
                 try {
                     detail.downloadSizeRatio = DownloadSizeCheck.ratio(
                             SpiderDen.getGalleryDownloadDir(info), detail.pages, detail.size);
+                    detail.downloadExpectedSize = detail.size;
                 } catch (RuntimeException unavailable) {
                     // Storage providers can lose access during a refresh. Keep the metadata update usable.
                     detail.downloadSizeRatio = 0;

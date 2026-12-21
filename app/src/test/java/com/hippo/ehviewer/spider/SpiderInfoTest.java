@@ -30,6 +30,15 @@ import org.junit.Test;
  * pToken line tolerance (the 2.0.2.4 regression) is covered via {@link SpiderInfo#tryParsePTokenLine}.
  */
 public class SpiderInfoTest {
+    @Test public void standardPageIsRecognizedEvenWhenOtherPagesAreUnknown() {
+        SpiderInfo info = new SpiderInfo();
+        info.pages = 3;
+        info.readSources("q:O?S");
+        assertEquals(SpiderInfo.Quality.UNKNOWN, info.getQuality());
+        assertEquals(true, info.hasStandardPages());
+        info.recordSource(2, true);
+        assertEquals(false, info.hasStandardPages());
+    }
     @Test public void upgradeResumesOnlyConfirmedOriginals() {
         SpiderInfo info = new SpiderInfo();
         info.pages = 3;

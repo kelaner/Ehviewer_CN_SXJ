@@ -518,6 +518,13 @@ public class EhDB {
         DownloadMetadata.apply(info, metadata);
     }
 
+    /** Persists locally derived download metadata without changing the legacy DAO schema. */
+    public static synchronized void saveDownloadQualityMetadata(DownloadInfo info) {
+        GalleryInfo metadata = new GalleryInfo();
+        DownloadMetadata.apply(metadata, info);
+        DownloadMetadata.save(sDaoSession.getDatabase(), metadata);
+    }
+
     public static synchronized void removeDownloadInfo(long gid) {
         synchronized (DownloadTags.class) {
             sDaoSession.runInTx(() -> {

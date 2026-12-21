@@ -32,6 +32,7 @@ import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.client.data.GalleryInfo
 import com.hippo.ehviewer.dao.DownloadInfo
 import com.hippo.ehviewer.download.DownloadManager
+import com.hippo.ehviewer.download.LocalQualityScanner
 import com.hippo.ehviewer.download.DownloadService
 import com.hippo.ehviewer.spider.SpiderDen
 import com.hippo.ehviewer.spider.SpiderInfo
@@ -228,22 +229,60 @@ class DownloadBatchActions(private val mHost: Host) {
         return when (info.state) {
             DownloadInfo.STATE_FINISH -> {
                 val quality = info.downloadQuality ?: mHost.spiderInfoMap?.get(info.gid)?.quality
-                quality != SpiderInfo.Quality.ORIGINAL
+                when (quality) {
+                    SpiderInfo.Quality.ONE_STANDARD, SpiderInfo.Quality.TWO_STANDARD,
+                    SpiderInfo.Quality.STANDARD, SpiderInfo.Quality.MIXED -> true
+                    SpiderInfo.Quality.ORIGINAL -> false
+                    else -> !LocalQualityScanner.isDefinitelyOriginal(info)
+                }
             }
             DownloadInfo.STATE_NONE, DownloadInfo.STATE_FAILED -> SpiderQueen.isUpgrading(info.gid)
             else -> false
         }
     }
 
+    private fun cancelUpgrades(context: Context, recyclerView: MyEasyRecyclerView, selected: List<DownloadInfo>) {
+        val active = selected.filter { SpiderQueen.isUpgrading(it.gid) }
+        if (active.isEmpty()) {
+            AlertDialog.Builder(context).setMessage(R.string.download_upgrade_cancel_empty)
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+        AlertDialog.Builder(context).setTitle(R.string.download_upgrade_cancel)
+            .setMessage(context.getString(R.string.download_upgrade_cancel_prompt, active.size))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.download_upgrade_cancel) { _, _ ->
+                val manager = mHost.downloadManager ?: return@setPositiveButton
+                active.forEach { manager.cancelOriginalUpgrade(it.gid) }
+                recyclerView.outOfCustomChoiceMode()
+            }.show()
+    }
+
     private fun confirmUpgrade(context: Context, recyclerView: MyEasyRecyclerView, selected: List<DownloadInfo>) {
         val eligible = selected.filter(::canUpgrade)
         val dialog = AlertDialog.Builder(context).setTitle(R.string.download_upgrade)
         if (eligible.isEmpty()) {
-            dialog.setMessage(R.string.download_upgrade_empty).setPositiveButton(android.R.string.ok, null).show()
+            val active = selected.filter { SpiderQueen.isUpgrading(it.gid) }
+            dialog.setMessage(R.string.download_upgrade_empty).setPositiveButton(android.R.string.ok, null)
+            if (active.isNotEmpty()) dialog.setNeutralButton(R.string.download_upgrade_cancel) { _, _ ->
+                cancelUpgrades(context, recyclerView, active)
+            }
+            dialog.show()
             return
         }
-        dialog.setMessage(context.getString(R.string.download_upgrade_prompt, eligible.size, selected.size))
+        val originalsSkipped = selected.count { it.state == DownloadInfo.STATE_FINISH
+            && (it.downloadQuality == SpiderInfo.Quality.ORIGINAL || LocalQualityScanner.isDefinitelyOriginal(it)) }
+        val unknown = eligible.count { it.downloadQuality == null || it.downloadQuality == SpiderInfo.Quality.UNKNOWN }
+        dialog.setMessage(context.getString(R.string.download_upgrade_prompt,
+            eligible.size, selected.size, originalsSkipped, unknown))
             .setNegativeButton(android.R.string.cancel, null)
+        val activeUpgrades = selected.filter { SpiderQueen.isUpgrading(it.gid) }
+        if (activeUpgrades.isNotEmpty()) {
+            dialog.setNeutralButton(R.string.download_upgrade_cancel) { _, _ ->
+                cancelUpgrades(context, recyclerView, activeUpgrades)
+            }
+        }
+        dialog
             .setPositiveButton(R.string.download_upgrade) { _, _ ->
                 val manager = mHost.downloadManager ?: return@setPositiveButton
                 val gids = LongList()

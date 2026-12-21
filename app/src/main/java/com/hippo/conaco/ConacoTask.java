@@ -24,6 +24,8 @@ import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
 
 import com.hippo.beerbelly.SimpleDiskCache;
+import com.hippo.ehviewer.client.EhRequestBuilder;
+import com.hippo.ehviewer.client.EhUrl;
 import com.hippo.streampipe.InputStreamPipe;
 import com.hippo.streampipe.OutputStreamPipe;
 
@@ -52,6 +54,7 @@ public class ConacoTask<V> {
     private final WeakReference<Unikery<V>> mUnikeryWeakReference;
     private final String mKey;
     private final String mUrl;
+    private final String mReferer;
     private final DataContainer mDataContainer;
     private final boolean mUseMemoryCache;
     private final boolean mUseDiskCache;
@@ -77,6 +80,7 @@ public class ConacoTask<V> {
         mUnikeryWeakReference = new WeakReference<>(builder.mUnikery);
         mKey = builder.mKey;
         mUrl = builder.mUrl;
+        mReferer = builder.mReferer;
         mDataContainer = builder.mDataContainer;
         mUseMemoryCache = builder.mUseMemoryCache;
         mUseDiskCache = builder.mUseDiskCache;
@@ -427,13 +431,24 @@ public class ConacoTask<V> {
 
             V value;
             InputStream is = null;
+            Response response = null;
             try {
-                // Load it from internet
-                Request request = new Request.Builder().url(mUrl).build();
+                // 雪碧图校验来源。站点首页可以，完整的 /s/ 单页地址会返回 404。
+                String referer = refererFor(mUrl, mReferer);
+                Request request = new EhRequestBuilder(mUrl, referer)
+                        .header("Cache-Control", "no-cache")
+                        .header("Pragma", "no-cache")
+                        .header("Sec-Fetch-Dest", "image")
+                        .header("Sec-Fetch-Mode", "no-cors")
+                        .header("Sec-Fetch-Site", "cross-site")
+                        .build();
                 mCall = mOkHttpClient.newCall(request);
-
-                Response response = mCall.execute();
+                response = mCall.execute();
+                // 失败页和 HTML 错误页不能写入图片缓存。
                 ResponseBody body = response.body();
+                if (!response.isSuccessful() || body == null) return null;
+                MediaType contentType = body.contentType();
+                if (contentType == null || !"image".equalsIgnoreCase(contentType.type())) return null;
                 is = body.byteStream();
 
                 if (isNotNecessary(this)) {
@@ -493,9 +508,13 @@ public class ConacoTask<V> {
                     return null;
                 }
             } catch (Exception e) {
+                Log.w(TAG, "Download exception for " + mUrl, e);
                 return null;
             } finally {
                 mCall = null;
+                if (is == null && response != null) {
+                    response.close();
+                }
                 try {
                     if (is != null) {
                         is.close();
@@ -504,6 +523,21 @@ public class ConacoTask<V> {
                     // Ignore
                 }
             }
+        }
+
+        @Nullable
+        private static String refererFor(String url, String referer) {
+            HttpUrl parsed = HttpUrl.get(url);
+            String host = parsed.host();
+            boolean hath = host.endsWith(".hath.network");
+            // Sprite requests require the site root instead of a single-page URL.
+            if (hath && parsed.encodedPath().startsWith("/c")) return EhUrl.getHost();
+            if (referer != null && !referer.isEmpty()) return referer;
+            // Independent covers need neither the gallery preferences nor a site referer.
+            return hath || host.equals("ehgt.org") || host.endsWith(".ehgt.org")
+                    || host.equals("exhentai.org") || host.endsWith(".exhentai.org")
+                    || host.equals("e-hentai.org") || host.endsWith(".e-hentai.org")
+                    ? EhUrl.getHost() : null;
         }
 
         @Override
@@ -543,6 +577,7 @@ public class ConacoTask<V> {
         private Unikery<T> mUnikery;
         private String mKey;
         private String mUrl;
+        private String mReferer;
         private DataContainer mDataContainer;
         private boolean mUseMemoryCache = true;
         private boolean mUseDiskCache = true;
@@ -585,6 +620,15 @@ public class ConacoTask<V> {
 
         public String getUrl() {
             return mUrl;
+        }
+
+        public Builder<T> setReferer(String referer) {
+            mReferer = referer;
+            return this;
+        }
+
+        public String getReferer() {
+            return mReferer;
         }
 
         public Builder<T> setDataContainer(DataContainer dataContainer) {

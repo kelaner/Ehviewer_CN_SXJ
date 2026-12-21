@@ -222,12 +222,19 @@ class LimitsCountView : FrameLayout {
         limitsCount?.text = "$fundsText\n$quota"
     }
 
-    private fun loadFunds() {
+    fun interface FundsCallback {
+        fun onFunds(text: String)
+    }
+
+    fun loadFunds(listener: FundsCallback? = null) {
+        if (!Settings.isLogin() || !Settings.getShowEhLimits()) return
         val id = ++fundsRequest
         val callback = object : EhClient.Callback<LongArray> {
             override fun onSuccess(result: LongArray) {
+                val text = resources.getString(R.string.image_funds_balance, result[1], result[0])
+                listener?.onFunds(text)
                 if (id != fundsRequest) return
-                fundsText = resources.getString(R.string.image_funds_balance, result[1], result[0])
+                fundsText = text
                 bindSummary()
             }
             override fun onFailure(e: Exception) = onCancel()

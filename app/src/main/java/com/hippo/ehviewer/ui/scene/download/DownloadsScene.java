@@ -530,9 +530,6 @@ public class DownloadsScene extends ToolbarScene
         FastScroller fastScroller = (FastScroller) ViewUtils.$$(content, R.id.fast_scroller);
         mFabLayout = (FabLayout) ViewUtils.$$(view, R.id.fab_layout);
         TextView tip = (TextView) ViewUtils.$$(view, R.id.tip);
-        if (mPaginationController.getPaginationIndicator() != null) {
-            mPaginationController.setNeedInitPage(true);
-        }
         PaginationIndicator paginationIndicator = (PaginationIndicator) ViewUtils.$$(view, R.id.indicator);
         mPaginationController.setPaginationIndicator(paginationIndicator);
 
@@ -798,6 +795,7 @@ public class DownloadsScene extends ToolbarScene
         mOriginalAdapter = null;
         mLayoutManager = null;
         mDragDropManager = null;
+        mPaginationController.setPaginationIndicator(null);
         EventBus.getDefault().unregister(this);
     }
 
